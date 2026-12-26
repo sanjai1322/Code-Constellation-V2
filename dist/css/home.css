@@ -1013,12 +1013,12 @@
 .deck-card:nth-child(4) .deck-foot {
   color: var(--lavender);
 }
-.deck-card.card-result {
+.deck-card:nth-child(1) {
   background: var(--orbit);
   color: #fff;
 }
-.card-result .eyebrow,
-.card-result .deck-foot {
+.deck-card:nth-child(1) .eyebrow,
+.deck-card:nth-child(1) .deck-foot {
   color: var(--lavender);
 }
 .deck-card strong {

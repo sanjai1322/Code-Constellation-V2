@@ -104,7 +104,6 @@ Everything animates by default. One "Pause motion" button in the corner dock (ev
 
 ## Content notes
 
-- 1Xircle is client work: investor pitch deck, 60-second explainer, logo clean-up; known result: successful investor meeting and a 10/10 reviewer rating. A client quote and permission to show the delivered work are pending, so only illustrative artwork is shown and no testimonial is published.
 - Poppio and Vespera are concepts; their briefs and deliverables are marked "awaiting content".
 - Tesla Roadster and Ferrari F1 are clearly labelled unofficial concepts with no affiliation.
 - Sanjai creative portfolio is a lab project built around an interactive 3D head; its technology stack is marked "awaiting documentation".

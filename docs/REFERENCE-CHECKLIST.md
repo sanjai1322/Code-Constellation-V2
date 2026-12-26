@@ -11,7 +11,7 @@ Status key: ✅ implemented and verified in a browser · 🔶 implemented, needs
 | Home | `index.html` | ✅ / 🔶 |
 | Work page ("To brag about") | `work.html` with type filters | ✅ 🔶 |
 | About (own page) | `about.html` | ✅ / 🔶 |
-| Project pages | `work/1xircle.html`, `poppio`, `tesla-roadster`, `vespera`, `ferrari-f1`, `sanjai-portfolio` | ✅ (content partly ⏳) |
+| Project pages | `work/poppio.html`, `tesla-roadster`, `vespera`, `ferrari-f1`, `sanjai-portfolio` | ✅ (content partly ⏳) |
 | Missing route | `404.html` (served by static hosts that honour it) | ✅ |
 | Nav: Work / About | Header pills; Work scrolls to `#work` (or deep-links from other pages), About opens its own page | ✅ |
 
@@ -61,13 +61,12 @@ Status key: ✅ implemented and verified in a browser · 🔶 implemented, needs
 
 ## Case-study pages
 
-Layout: back link and index, colour-coded type chip (client / concept / unofficial concept / lab), masked title, lead with technical meta grid, clip-revealed cover, unofficial-concept banner where relevant, overview, numbered deliverables, results (1Xircle only), a "Selected frames" gallery of seven labelled image placeholder slots per project, notes, previous / next project. Unknown facts are shown as "Awaiting content" or "Awaiting documentation". ✅ 🔶
+Layout: back link and index, colour-coded type chip (client / concept / unofficial concept / lab), masked title, lead with technical meta grid, clip-revealed cover, unofficial-concept banner where relevant, overview, numbered deliverables, a "Selected frames" gallery of seven labelled image placeholder slots per project, notes, previous / next project. Unknown facts are shown as "Awaiting content" or "Awaiting documentation". ✅ 🔶
 
 ## Content still needed
 
-- 1Xircle: client quote (approval pending) and permission to show the real deck, explainer and logo.
 - Poppio and Vespera: brief and deliverables.
 - Tesla Roadster and Ferrari F1: deliverables.
 - Sanjai creative portfolio: technology stack and interaction documentation.
 - Portraits for Sanjai, Subhiksha and Sandeep (placeholders on About).
-- Approved images for every case-study slot (1Xircle slots are marked "awaiting client approval").
+- Approved images for every case-study slot.

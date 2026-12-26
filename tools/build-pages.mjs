@@ -16,32 +16,6 @@ const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 /* ------------------------------------------------------------------ */
 const PROJECTS = [
   {
-    slug: "1xircle",
-    name: "1Xircle",
-    label: "Client work",
-    category: "Investor storytelling",
-    image: "project-1xircle",
-    alt: "Illustrative cover artwork for 1Xircle",
-    lead: "An AI-powered stokvel and savings-circle platform in South Africa, needing to explain its product to investors clearly and quickly.",
-    meta: [
-      ["Client", "1Xircle"],
-      ["Market", "South Africa"],
-      ["Type", "Client work"],
-      ["Deliverables", "Investor pitch deck, 60-second explainer, logo clean-up"],
-    ],
-    overview:
-      "1Xircle is building an AI-powered platform for stokvels — community savings circles. We connected three pieces of work around one investor story: the pitch deck, a 60-second explainer and a clean-up of the existing logo.",
-    did: ["Investor pitch deck", "60-second explainer", "Logo clean-up"],
-    results: [
-      ["10/10", "Reviewer rating for the investor deck"],
-      ["✓", "Successful investor meeting"],
-    ],
-    notes: [
-      "A client quote is awaiting approval and is not shown.",
-      "Permission to display the delivered deck, explainer and logo is pending. The artwork on this page is illustrative.",
-    ],
-  },
-  {
     slug: "poppio",
     name: "Poppio",
     label: "Concept",
@@ -511,7 +485,6 @@ const SLOT_SHAPES = [
   ["square", "1 / 1", "1600 × 1600"],
 ];
 const SLOTS = {
-  "1xircle": ["Pitch deck — cover slide", "Logo — before and after", "Deck — product story spread", "Explainer — storyboard strip", "Explainer — frame 01", "Explainer — frame 02", "Logo — app icon"],
   poppio: ["Hero visual", "Brand mark", "Key visual — detail", "Wide brand scene", "Colour", "Typography", "Application"],
   "tesla-roadster": ["Product page — desktop hero", "Product page — mobile", "Storytelling section", "Scroll sequence strip", "Detail module 01", "Detail module 02", "Detail module 03"],
   vespera: ["Hero visual", "Detail", "Key frame", "Wide scene", "Frame 01", "Frame 02", "Frame 03"],
@@ -522,7 +495,6 @@ const KIND = { "Client work": "client", Concept: "concept", "Unofficial concept"
 
 // Hover colour (brand palette only) and the focal point of the detail crop revealed on hover.
 const CARD_STYLE = {
-  "1xircle": ["#2F6BFF", "50% 46%"],
   poppio: ["#C9CAEE", "42% 55%"],
   "tesla-roadster": ["#0A1033", "40% 62%"],
   vespera: ["#8A90EE", "56% 42%"],
@@ -576,7 +548,7 @@ function workPage() {
         </div>
         <div class="work-intro">
           <img class="work-mascot" src="${base}assets/characters/mascot-point.webp" alt="" width="565" height="720" decoding="async" />
-          <p>Client work, independent concepts and lab experiments. Every project is labelled for what it is.</p>
+          <p>Independent concepts and lab experiments. Every project is labelled for what it is.</p>
         </div>
       </section>
 
@@ -597,7 +569,7 @@ ${PROJECTS.map((p) => card(p, base)).join("\n")}
       css: "work",
       current: "work",
       title: "Work — Code Constellation",
-      description: "Client work, independent concepts and lab experiments by Code Constellation, each labelled for what it is.",
+      description: "Independent concepts and lab experiments by Code Constellation, each labelled for what it is.",
     },
     body,
   );
@@ -619,7 +591,7 @@ function casePage(p, i) {
   const prev = PROJECTS[(i - 1 + PROJECTS.length) % PROJECTS.length];
   const kind = KIND[p.label] || "concept";
   const unofficial = p.label === "Unofficial concept";
-  const pending = p.slug === "1xircle" ? "Awaiting client approval" : "Placeholder";
+  const pending = "Placeholder";
   const did = p.did
     ? `<ol class="case-list">${p.did.map((d, k) => `<li><span>0${k + 1}</span>${esc(d)}</li>`).join("")}</ol>`
     : `<p class="awaiting"><span class="awaiting-dot" aria-hidden="true"></span>Brief and deliverables awaiting content.</p>`;
@@ -672,7 +644,7 @@ ${results}
       <section class="case-gallery" aria-labelledby="gallery-title">
         <div class="gallery-title-row">
           <p class="eyebrow" id="gallery-title">Selected frames</p>
-          <p class="gallery-note">${p.slug === "1xircle" ? "Image slots reserved for the delivered work, pending client approval." : "Image slots reserved for project visuals."}</p>
+          <p class="gallery-note">Image slots reserved for project visuals.</p>
         </div>
         <div class="slot-grid">
 ${SLOTS[p.slug].map((label, k) => slot(label, SLOT_SHAPES[k], k + 2, pending)).join("\n")}
