@@ -96,14 +96,31 @@ The starting values are the reference component's settings, kept in `SETTINGS` a
 
 `work.html` lists every project with type filters (All / Client work / Concept / Unofficial concept / Lab). Cards share one hover, adapted from the reference recording: a blob in the project's palette colour grows from the corner the pointer entered, then a detail crop of the cover follows it; leaving reverses it. Colours and crop focus points are set per project in `CARD_STYLE` in `tools/build-pages.mjs`. Touch and reduced motion get a simple, static card.
 
-## Team portraits (About page)
+## About page
 
-The "Meet the team" cards show a lavender placeholder with an initials badge until a portrait exists. To add one:
+One page, six parts, each with one job (template: `aboutPage()` in `tools/build-pages.mjs`, styles: `css/about.css`, motion: `js/about.js`):
 
-1. Save a 4:5 portrait (at least 1000 × 1250) as `dist/assets/team/sanjai.webp`, `subhiksha.webp` or `sandeep.webp`, or set `photo` for that person in `TEAM` in `tools/build-pages.mjs`.
-2. Run `node tools/build-pages.mjs`.
+| Part | What it does |
+| --- | --- |
+| Stage | Title, the illustrated duo, one sentence and three facts, all inside the first screen. The duo's height is worked out from the title, so the two never touch. Phones load `studio-duo-sm.webp`. |
+| Mission and vision | Words light up while they pass the screen. |
+| Story | One drawing made of stars. Scroll 0 to 45%: designer, developer and automation are three lonely stars that find each other. 50 to 100%: they fly to their places in our mark, the other stars and the seven services join, the line draws, the mark fades in. Star positions: `MARK_STARS`; names: `STORY_SERVICES`. |
+| Team | A night panel with one glitter star for each person. See below. |
+| Values | Five rows. The one in the middle of the screen is lit and the companion acts it out (`pose` in `VALUES`). |
+| Client journey | Three stages with the twelve services, and one link to `/services`. |
 
-The card keeps its 4:5 frame (`object-fit: cover`). Only names and roles are shown; there are no biographies, links or credentials. The hover treatment (slight lift, portrait tilt toward the pointer, soft light, cobalt hairline) is an interpretation: the Framer "Showcase Card" component referenced in the brief could not be opened from the build environment, so it was not inspected or reused.
+The header gets light letters (`.on-night`) while it lies on the night panel. Without JavaScript or with reduced motion the page shows every drawing in its finished state.
+
+### Team cards and photos
+
+Each card has its own colour (`tone` in `TEAM`: blue, violet, silver). The star behind the name is drawn live by `js/about-stars.js` (WebGL, loaded only when the team comes near): thousands of small mirrors, lit by a lamp that drifts slowly, follows the scroll and goes to the mouse. It stops when it is out of view or when "Pause motion" is on. Browsers without WebGL show `assets/team/star-<tone>.webp`; a machine that is too slow keeps the still star.
+
+The cards are complete without photos. To add one:
+
+1. Cut the person out (transparent background), 4:5, at least 1000 x 1250, front facing, feet of the picture at the bottom edge. Save it as `dist/assets/team/sanjai.webp`, `subhiksha.webp` or `sandeep.webp`.
+2. Run `node tools/build-pages.mjs`. The person stands in front of the star, the name stays readable on the dark foot of the card.
+
+Only names and roles are shown; there are no biographies, links or credentials.
 
 ## Sound
 
@@ -111,7 +128,7 @@ The card keeps its 4:5 frame (`object-fit: cover`). Only names and roles are sho
 
 ## Motion control
 
-Everything animates by default. One "Pause motion" button in the corner dock (every page) stops looping motion everywhere — hero clip, marquee, ribbon, orbit star, service clips, carousel shimmer, About gallery — and is remembered for the session. It is kept because WCAG 2.2.2 requires a way to stop motion that loops for more than five seconds. Reduced-motion users get static versions.
+Everything animates by default. One "Pause motion" button in the corner dock (every page) stops looping motion everywhere — hero clip, marquee, ribbon, orbit star, service clips, carousel shimmer, the team stars on About — and is remembered for the session. It is kept because WCAG 2.2.2 requires a way to stop motion that loops for more than five seconds. Reduced-motion users get static versions.
 
 ## Third-party code and fonts
 
@@ -125,7 +142,7 @@ Everything animates by default. One "Pause motion" button in the corner dock (ev
 - Poppio and Vespera are concepts; their briefs and deliverables are marked "awaiting content".
 - Tesla Roadster is clearly labelled as unofficial, with no affiliation.
 - Sanjai creative portfolio is a lab project built around an interactive 3D head; its technology stack is marked "awaiting documentation".
-- Team: Sanjai — Founder & CEO; Subhiksha — COO & Automation Engineer; Sandeep — Lead Editor. Portraits are placeholders until supplied.
+- Team: Sanjai — Founder & CEO; Subhiksha — COO & Automation Engineer; Sandeep — Lead Editor. No photos yet: the cards show each person's star.
 - The contact form opens an email draft; nothing is sent or stored.
 
 ## Characters and artwork
@@ -136,12 +153,12 @@ The approved characters are the illustrated coder and designer and the smooth 3D
 | --- | --- | --- |
 | `assets/hero-coder.webp`, `assets/hero-designer.webp` | Holding boards (straight crops of `assets/mascots.png`, faces untouched) | Home hero |
 | `assets/mascot-wave.webm` / `.webp` / `-poster.webp` | 3D mascot waving (animated, transparent) | Home hero |
-| `assets/characters/coder-present.webp` | Presents to his right | Home Work heading, About story 01 |
-| `assets/characters/designer-present.webp` | Presents to her left | Home Services heading, About story 02 |
+| `assets/characters/coder-present.webp` | Presents to his right | Home Work heading |
+| `assets/characters/designer-present.webp` | Presents to her left | Home Services heading |
 | `assets/characters/coder-wave.webp`, `designer-wave.webp` | Waving | Footer contact point (all pages) |
 | `assets/characters/mascot-front.webp` | 3D mascot, front | Home FAQ |
 | `assets/characters/mascot-hello.webp` | 3D mascot, waving | Contact dialog |
-| `assets/characters/mascot-jump.webp` | 3D mascot, jumping | About gallery |
+| `assets/characters/mascot-jump.webp` | 3D mascot, jumping (spare) | — |
 | `assets/characters/mascot-point.webp` | 3D mascot, pointing | 404 page |
 | `assets/characters/mascot-wave.webp` | 3D mascot, waving (spare) | — |
 
@@ -161,7 +178,7 @@ Attach the approved character sheet every time and generate one PNG per pose:
 
 ## Brand book
 
-Layout and copy follow the Code Constellation Brand Book v1.0 (October 2026): Geist 400/500 with tight headline tracking; Geist Mono eyebrows, uppercase, tracked 14%; sentence case everywhere else; left-aligned by default with only single lines centred; graphic devices used: orbit lines, the star dot, constellation links, orbit path, a 4px dot grid (image slots) and mono technical annotations; one glow per frame. About-page mission, vision, values, client journey and pillars are quoted from the book.
+Layout and copy follow the Code Constellation Brand Book v1.0 (October 2026): Geist 400/500 with tight headline tracking; Geist Mono eyebrows, uppercase, tracked 14%; sentence case everywhere else; left-aligned by default with only single lines centred; graphic devices used: orbit lines, the star dot, constellation links, orbit path, a 4px dot grid (image slots) and mono technical annotations; one glow per frame. About-page mission, vision, values and client journey are quoted from the book.
 
 ## Image placeholder slots (case studies)
 
@@ -174,4 +191,4 @@ Each case page has a "Selected frames" gallery of reserved slots (16:9, 4:5, 4:3
 - https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API/Best_practices
 
 ## About-page image
-The About hero uses `assets/studio-duo.webp`, a flat-bottom crop of `assets/studio-original-duo.png` (the studio's illustrated characters, not portraits of real people).
+The About stage uses `assets/studio-duo.webp` (phones: `studio-duo-sm.webp`), a flat-bottom crop of `assets/studio-original-duo.png` (the studio's illustrated characters, not portraits of real people).

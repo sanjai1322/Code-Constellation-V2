@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { makeSeo } from "./seo.mjs"; // titles, share cards, structured data, sitemap, llms.txt
 
 const DIST = join(dirname(fileURLToPath(import.meta.url)), "..", "dist");
-const V = "59";
+const V = "60";
 const EMAIL = "codeconstellation.business@gmail.com";
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -1695,54 +1695,78 @@ const page = (opts, body) => head(opts) + header(opts) + body + footer(opts);
 /* ------------------------------------------------------------------ */
 /* About — content from the Code Constellation Brand Book v1.0         */
 /* ------------------------------------------------------------------ */
+// The last entry is the pose of our companion that belongs to the value (dist/hero/companion-pose-N.webp).
 const VALUES = [
-  ["Craft over noise", "Every pixel and every line of code earns its place."],
-  ["Outcomes over output", "We sell transformation, not tasks."],
-  ["Clarity always", "Plain words, honest timelines, no jargon."],
-  ["Explore first", "We test new technology so our clients don’t have to."],
-  ["Long term", "Relationships that last well beyond day one."],
+  ["Craft over noise", "Every pixel and every line of code earns its place.", 2],
+  ["Outcomes over output", "We sell transformation, not tasks.", 7],
+  ["Clarity always", "Plain words, honest timelines, no jargon.", 6],
+  ["Explore first", "We test new technology so our clients don’t have to.", 1],
+  ["Long term", "Relationships that last well beyond day one.", 8],
 ];
 const JOURNEY = [
-  ["Entry", "Brand & Create", "One niche, one clear result. The door in: a brand, a new site, a deck or a reel.", "Project"],
-  ["Expand", "Build", "The product, site or system the brand runs on. Same team, no hand-offs.", "Project"],
-  ["Stay", "Grow & Operate", "Automation, CRM, SEO and analytics on a monthly retainer, so you keep growing with the same team.", "Retainer"],
+  ["Entry", "Brand & Create", "One niche, one clear result. The door in: a brand, a new site, a deck or a reel.", "Project", ["Brand identity and UI/UX", "3D, motion and AI films", "Pitch decks and campaigns", "Templates and content"]],
+  ["Expand", "Build", "The product, site or system the brand runs on. Same team, no hand-offs.", "Project", ["Websites and web apps", "SaaS products", "AI systems and integration", "Ecommerce and cloud"]],
+  ["Stay", "Grow & Operate", "Automation, CRM, SEO and analytics on a monthly retainer, so you keep growing with the same team.", "Retainer", ["AI automation and agents", "CRM and revenue ops", "SEO and AI search", "Analytics and growth"]],
 ];
-// Team. To add a portrait, either save a 4:5 image as dist/assets/team/<slug>.webp
-// (e.g. sanjai.webp) or set `photo` to its path under dist/, then run this script.
-// No biographies, links or credentials are shown — names and roles only.
+// Team. Every person has a star card in an own colour (js/about-stars.js draws the glitter).
+// To put a portrait in front of the star, save the person cut out on a transparent background as
+// dist/assets/team/<slug>.webp (4:5, about 1000 x 1250, the body running out at the bottom) and run this script.
+// No biographies, links or credentials are shown: names and roles only.
 const TEAM = [
-  { slug: "sanjai", name: "Sanjai", role: "Founder & CEO", initials: "S", photo: null },
-  { slug: "subhiksha", name: "Subhiksha", role: "COO & Automation Engineer", initials: "SU", photo: null },
-  { slug: "sandeep", name: "Sandeep", role: "Lead Editor", initials: "SA", photo: null },
+  { slug: "sanjai", name: "Sanjai", role: "Founder & CEO", tone: "blue" },
+  { slug: "subhiksha", name: "Subhiksha", role: "COO & Automation Engineer", tone: "violet" },
+  { slug: "sandeep", name: "Sandeep", role: "Lead Editor", tone: "silver" },
 ];
-const teamPhoto = (m) => m.photo || (existsSync(join(DIST, "assets", "team", `${m.slug}.webp`)) ? `assets/team/${m.slug}.webp` : null);
+// One line runs through all three cards: where it leaves a card, it enters the next one.
+const TEAM_LINES = [
+  [[34, 318], [84, 132], [214, 58], [332, 104], [400, 150]],
+  [[0, 150], [56, 204], [112, 88], [232, 44], [340, 128], [400, 214]],
+  [[0, 214], [74, 148], [182, 52], [304, 96], [358, 236]],
+];
 
 function teamCard(m, i, base) {
-  const photo = teamPhoto(m);
-  const portrait = photo
-    ? `<img src="${base}${photo}" alt="Portrait of ${esc(m.name)}" width="1000" height="1250" loading="lazy" decoding="async" />`
-    : `<svg class="team-rings" viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none"><circle cx="330" cy="560" r="170" /><circle cx="330" cy="560" r="270" /><circle cx="330" cy="560" r="370" /></g></svg>
-                <span class="team-mono" aria-hidden="true">${esc(m.initials)}</span>`;
-  return `          <li>
-            <article class="team-card${photo ? " has-photo" : ""}" tabindex="0" aria-labelledby="team-${m.slug}">
-              <div class="team-portrait">
-                ${portrait}
-                <span class="team-sheen" aria-hidden="true"></span>
-                <span class="team-index" aria-hidden="true">0${i + 1}</span>
-              </div>
-              <div class="team-info">
-                <h3 id="team-${m.slug}">${esc(m.name)}</h3>
-                <p>${esc(m.role)}</p>
-              </div>
-            </article>
-          </li>`;
+  const cut = existsSync(join(DIST, "assets", "team", `${m.slug}.webp`));
+  const line = TEAM_LINES[i];
+  const inside = line.filter(([x]) => x > 0 && x < 400);
+  return `            <li>
+              <article class="team-card${cut ? " has-person" : ""}" data-tone="${m.tone}" aria-labelledby="team-${m.slug}">
+                <canvas class="team-star" aria-hidden="true"></canvas>
+                <svg class="team-line" viewBox="0 0 400 500" aria-hidden="true"><path pathLength="1" d="M${line.map((p) => p.join(" ")).join("L")}" />${inside.map(([x, y], n) => `<circle cx="${x}" cy="${y}" r="${n % 2 ? 2.6 : 3.8}" />`).join("")}</svg>
+${cut ? `                <img class="team-person" src="${base}assets/team/${m.slug}.webp" alt="Portrait of ${esc(m.name)}" width="1000" height="1250" loading="lazy" decoding="async" />\n` : ""}                <div class="team-info">
+                  <h3 id="team-${m.slug}">${esc(m.name)}</h3>
+                  <p>${esc(m.role)}</p>
+                </div>
+                <span class="team-index" aria-hidden="true">0${i + 1} / 0${TEAM.length}</span>
+              </article>
+            </li>`;
 }
 
-const PILLARS = [
-  ["01", "Build", ["Websites and web apps", "SaaS products", "AI systems and integration", "Ecommerce and cloud"]],
-  ["02", "Brand & Create", ["Brand identity and UI/UX", "3D, motion and AI films", "Pitch decks and campaigns", "Templates and content"]],
-  ["03", "Grow & Operate", ["AI automation and agents", "CRM and revenue ops", "SEO and AI search", "Analytics and growth"]],
+// The story in stars. Our mark has 18 stars on its outline and one big one at its tip (points on the 860 mark).
+const MARK_STARS = [[734, 139], [520, 70], [300, 120], [135, 273], [70, 489], [124, 708], [280, 870], [498, 930], [715, 872], [874, 712], [930, 494], [868, 277], [906, 452], [781, 662], [539, 699], [356, 536], [366, 291], [560, 143], [801.6, 208.8]];
+const STORY = { size: 420, x: 170, y: 104 }; // where the mark sits on the 760 x 640 drawing
+const onStory = ([x, y]) => [STORY.x + ((x - 70) / 860) * STORY.size, STORY.y + ((y - 70) / 860) * STORY.size].map((v) => +v.toFixed(1));
+const STORY_SERVICES = [ // service, its star, side of the name
+  ["Brand strategy", 2, "l"], ["Brand identity", 4, "l"], ["Websites & products", 6, "l"],
+  ["Growth & search", 18, "r"], ["3D & motion", 10, "r"], ["CRM & operations", 9, "r"], ["AI & automation", 8, "r"],
 ];
+const STORY_PEOPLE = [["Designer", 3], ["Developer", 11], ["Automation", 7]]; // three people, and the stars they become
+
+function storySky(base) {
+  const stars = MARK_STARS.map(onStory);
+  const label = ([name, n, side]) => {
+    const [x, y] = stars[n];
+    const gap = n === 18 ? 58 : 16; // that one sits in the middle of our small moon
+    return `<text class="story-service" x="${side === "l" ? x - gap : x + gap}" y="${y + 5}" text-anchor="${side === "l" ? "end" : "start"}">${esc(name)}</text>`;
+  };
+  return `<svg class="story-svg" viewBox="0 0 760 640" aria-hidden="true">
+            <image class="story-mark" href="${base}assets/cc-mark-light.svg" x="${STORY.x}" y="${STORY.y}" width="${STORY.size}" height="${STORY.size}" />
+            <path class="story-line" pathLength="1" d="M${stars.slice(0, 18).map((p) => p.join(" ")).join("L")}Z" />
+            <g class="story-bonds"><path /><path /><path /></g>
+            <g class="story-stars">${stars.map(([x, y], n) => `<circle cx="${x}" cy="${y}" r="${[4.6, 3.2, 3.9, 3.2, 5, 3.4, 4.3, 3.2, 4.8, 3.6, 4.3, 3.4, 3, 3.6, 3.2, 3.9, 3.2, 3.4, 5][n]}" />`).join("")}</g>
+            ${STORY_SERVICES.map(label).join("")}
+            <g class="story-people">${STORY_PEOPLE.map(([name, n]) => `<g data-star="${n}"><circle class="halo" r="26" /><circle r="8" /><text y="${name === "Automation" ? 54 : -40}">${name}</text></g>`).join("")}</g>
+          </svg>`;
+}
 
 const orbitRings = (cls) => `<svg class="${cls}" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
             <g fill="none"><circle cx="1180" cy="680" r="260" /><circle cx="1180" cy="680" r="430" /><circle cx="1180" cy="680" r="600" /><circle cx="1180" cy="680" r="770" /></g>
@@ -1755,30 +1779,25 @@ function aboutPage() {
   const body = `
     <main id="main">
       <section class="about-hero" aria-labelledby="about-title">
-        <div class="about-hero-grid">
-          <div>
+        <div class="about-stage">
+          ${orbitRings("portrait-rings")}
+          <div class="about-words">
             <p class="eyebrow about-eyebrow"><span class="star-dot" aria-hidden="true"></span>About the studio</p>
             <h1 id="about-title" class="about-title">
               <span class="line-mask"><span>One studio.</span></span>
               <span class="line-mask"><span>Connected <em>thinking.</em></span></span>
             </h1>
           </div>
+          <img class="about-duo" src="${base}assets/studio-duo.webp?v=2" srcset="${base}assets/studio-duo-sm.webp?v=1 960w, ${base}assets/studio-duo.webp?v=2 1600w" sizes="(max-width: 900px) 114vw, min(48vw, 800px)" alt="Our illustrated coder and designer, side by side" width="1600" height="1113" fetchpriority="high" />
           <div class="about-intro">
             <p>A creative technology studio that designs, builds and grows ambitious brands.</p>
-            <dl class="annot">
+            <dl class="about-facts">
               <div><dt>Founded by</dt><dd>Sanjai K</dd></div>
               <div><dt>Based in</dt><dd>Tamil Nadu, India</dd></div>
               <div><dt>Working</dt><dd>Worldwide</dd></div>
             </dl>
           </div>
         </div>
-        <figure class="about-portrait">
-          <div class="portrait-frame">
-            ${orbitRings("portrait-rings")}
-            <img src="${base}assets/studio-duo.webp?v=2" alt="Our illustrated coder and designer, side by side" width="1600" height="1113" fetchpriority="high" />
-          </div>
-          <figcaption class="annot-line"><span>Fig. 01</span> Our illustrated duo: the studio’s characters, not portraits of real people.</figcaption>
-        </figure>
       </section>
 
       <section class="about-mission" aria-label="Mission and vision">
@@ -1794,35 +1813,54 @@ function aboutPage() {
       </section>
 
       <section class="story" aria-label="Our story">
-        <article class="story-row">
-          <img class="story-person" src="${base}assets/characters/coder-present.webp?v=2" alt="" width="536" height="1000" loading="lazy" decoding="async" />
-          <div class="story-text">
+        <div class="story-sky">
+          ${storySky(base)}
+        </div>
+        <div class="story-copy">
+          <article class="story-text">
             <p class="eyebrow"><span class="story-num">01</span> Why we started</p>
             <h2>Good ideas deserve a connected team.</h2>
             <p>Founders and teams often juggle a designer, a developer and an automation freelancer who never talk to each other. Code Constellation was built so one team owns the whole job, from the first impression to the systems that run the business.</p>
-          </div>
-        </article>
-        <article class="story-row is-reverse">
-          <div class="story-text">
+          </article>
+          <article class="story-text">
             <p class="eyebrow"><span class="story-num">02</span> Where we are going</p>
             <h2>Every service is a star. Together, a shape people recognise.</h2>
             <p>Brand, product and growth connect into one system. We bring design thinking and thoughtful engineering to the same table, with a focus on clarity, craft and work that lasts.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="team" aria-labelledby="team-title">
+        <div class="team-night">
+          <div class="team-head">
+            <p class="eyebrow">The team</p>
+            <h2 id="team-title">The people behind the possibilities.</h2>
+            <p class="block-sub">Meet the team connecting creativity, technology and execution.</p>
           </div>
-          <img class="story-person" src="${base}assets/characters/designer-present.webp?v=2" alt="" width="443" height="1000" loading="lazy" decoding="async" />
-        </article>
+          <ul class="team-row" data-later="${base}js/about-stars.js?v=${V}">
+${TEAM.map((m, i) => teamCard(m, i, base)).join("\n")}
+          </ul>
+        </div>
       </section>
 
       <section class="values" aria-labelledby="values-title">
-        <div class="block-head">
+        <div class="values-side">
           <p class="eyebrow">Core values</p>
           <h2 id="values-title">Five values. One way of working.</h2>
+          <div class="values-guide" aria-hidden="true">
+            <span class="values-orbit"><i></i></span>
+${VALUES.map(([, , pose], i) => `            <img class="${i ? "" : "is-on"}" src="${base}hero/companion-pose-${pose}.webp" alt="" width="516" height="560" loading="lazy" decoding="async" />`).join("\n")}
+          </div>
         </div>
-        <ol class="value-stack">
+        <ol class="value-list">
 ${VALUES.map(
-  ([t, c], i) => `          <li class="value-card">
+  ([t, c, pose], i) => `          <li class="value-row">
             <span class="value-num">0${i + 1}</span>
-            <h3>${esc(t)}</h3>
-            <p>${esc(c)}</p>
+            <div>
+              <h3>${esc(t)}</h3>
+              <p>${esc(c)}</p>
+            </div>
+            <img class="value-pose" src="${base}hero/companion-pose-${pose}.webp" alt="" width="516" height="560" loading="lazy" decoding="async" />
           </li>`,
 ).join("\n")}
         </ol>
@@ -1839,65 +1877,17 @@ ${VALUES.map(
           <span class="journey-star" aria-hidden="true"></span>
           <ol class="journey-steps">
 ${JOURNEY.map(
-  ([stage, pillar, copy, kind], i) => `            <li>
+  ([stage, pillar, copy, kind, services], i) => `            <li>
               <span class="step-dot" aria-hidden="true"></span>
               <p class="eyebrow">0${i + 1} · ${esc(stage)}</p>
-              <h3>${esc(pillar)}</h3>
+              <h3>${esc(pillar)} <span class="step-kind">${esc(kind)}</span></h3>
               <p>${esc(copy)}</p>
-              <span class="step-kind">${esc(kind)}</span>
+              <ul class="step-list">${services.map((it) => `<li>${esc(it)}</li>`).join("")}</ul>
             </li>`,
 ).join("\n")}
           </ol>
         </div>
-      </section>
-
-      <section class="team" aria-labelledby="team-title">
-        <div class="block-head">
-          <p class="eyebrow">The team</p>
-          <h2 id="team-title">The people behind the possibilities.</h2>
-          <p class="block-sub">Meet the team connecting creativity, technology and execution.</p>
-        </div>
-        <ul class="team-grid">
-${TEAM.map((m, i) => teamCard(m, i, base)).join("\n")}
-        </ul>
-      </section>
-
-      <section class="pillars" aria-labelledby="pillars-title">
-        <div class="block-head">
-          <p class="eyebrow">Capabilities</p>
-          <h2 id="pillars-title">Build. Brand. Grow.</h2>
-          <p class="block-sub">Three pillars, one connected system.</p>
-        </div>
-        <div class="pillar-grid">
-${PILLARS.map(
-  ([n, name, items]) => `          <div class="pillar">
-            <p class="eyebrow">${n}</p>
-            <h3>${esc(name)}</h3>
-            <ul>${items.map((it) => `<li><a href="${base}index.html#services">${esc(it)}</a></li>`).join("")}</ul>
-          </div>`,
-).join("\n")}
-        </div>
-      </section>
-
-      <section class="about-gallery" aria-label="Inside our world">
-        <div class="gallery-head">
-          <p class="eyebrow">Inside our world</p>
-        </div>
-        <div class="gallery-viewport">
-          <ul class="gallery-track">
-            <li class="g-tile g-mark"><img src="${base}assets/cc-mark-light.svg" alt="Code Constellation crescent mark" width="160" height="160" /></li>
-            <li class="g-tile g-type">Build.<br />Brand.<br />Grow.</li>
-            <li class="g-tile g-image"><img src="${base}assets/project-roadster-sm.webp" alt="The silver Roadster in a tunnel of blue light" width="768" height="512" loading="lazy" /><span>Tesla Roadster</span></li>
-            <li class="g-tile g-code"><span>&lt;idea&gt;</span><strong>Make it real.</strong><span>&lt;/idea&gt;</span></li>
-            <li class="g-tile g-image"><img src="${base}assets/project-poppio-sm.webp" alt="Four Poppio cans on coloured blocks" width="768" height="512" loading="lazy" /><span>Poppio</span></li>
-            <li class="g-tile g-mascot"><img src="${base}assets/characters/mascot-jump.webp?v=2" alt="Our blue companion, jumping" width="758" height="900" loading="lazy" /></li>
-          </ul>
-        </div>
-      </section>
-
-      <section class="about-cta" aria-label="Start a project">
-        <h2>From idea to orbit.</h2>
-        <button class="cta" type="button" data-contact><span class="label">Start a project</span>${arrowChip}</button>
+        <a class="cta journey-all" href="${base}index.html#services"><span class="label">See all services</span>${arrowChip}</a>
       </section>
     </main>
 `;

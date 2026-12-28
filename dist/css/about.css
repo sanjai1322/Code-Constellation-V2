@@ -1,27 +1,10 @@
-/* Code Constellation — About page. Left-aligned by default (brand book 04.4). */
+/* Code Constellation — About page.
+   Order: the stage, mission and vision, the story in stars, the team at night, five values, the client journey. */
 
-.ghost-btn {
-  min-height: 40px;
-  padding: 0 18px;
-  border: 1px solid var(--lavender);
-  border-radius: 999px;
-  background: #fff;
-  color: var(--orbit);
-  font-size: 13px;
-  font-weight: 500;
-}
-.ghost-btn:hover {
-  border-color: var(--orbit);
-}
-
-.about-hero,
 .about-mission,
 .story,
 .values,
-.journey-about,
-.team,
-.pillars,
-.about-cta {
+.journey-about {
   max-width: 1400px;
   margin-inline: auto;
   padding-inline: var(--gutter);
@@ -45,50 +28,23 @@
   color: var(--muted);
 }
 
-/* ---------- Hero ---------- */
+/* ---------- 1. The stage: title, duo and facts in one screen ---------- */
 .about-hero {
-  padding-top: calc(var(--header-h) + clamp(28px, 6vh, 72px));
+  padding: calc(var(--header-h) + 2px) 12px 0;
 }
-.about-hero-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  gap: clamp(24px, 4vw, 64px);
-  align-items: end;
-}
-.about-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 18px;
-}
-.about-title {
-  font-size: clamp(50px, 8.2vw, 148px);
-  line-height: 0.9;
-  letter-spacing: -0.065em;
-}
-.about-title em {
-  font-style: normal;
-  color: var(--orbit);
-}
-.about-intro {
-  display: grid;
-  gap: 22px;
-  padding-bottom: 0.6em;
-}
-.about-intro > p {
-  font-size: clamp(18px, 1.5vw, 22px);
-  line-height: 1.35;
-  letter-spacing: -0.015em;
-}
-.about-portrait {
-  margin: clamp(36px, 5vw, 64px) 0 0;
-}
-.portrait-frame {
+.about-stage {
+  --pad: clamp(22px, 3.2vw, 52px);
+  --title: clamp(46px, min(9.3vw, 16.4vh), 168px);
   position: relative;
-  overflow: hidden;
-  aspect-ratio: 21 / 9;
+  isolation: isolate;
+  overflow: clip;
+  height: calc(100vh - var(--header-h) - 16px);
+  height: calc(100svh - var(--header-h) - 16px);
+  min-height: 500px;
+  max-height: 920px;
+  padding: var(--pad);
   border-radius: calc(var(--radius) + 12px);
-  background: linear-gradient(180deg, #dcdcf6 0%, var(--lavender) 100%);
+  background: linear-gradient(180deg, #e6e7fa 0%, #d6d7f4 58%, var(--lavender) 100%);
 }
 .portrait-rings,
 .journey-line-about {
@@ -97,6 +53,9 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
+}
+.portrait-rings {
+  z-index: -1;
 }
 .portrait-rings circle {
   stroke: #ffffffb3;
@@ -112,23 +71,68 @@
   fill: var(--electric);
   stroke: none;
 }
-.portrait-frame img {
+.about-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.about-title {
+  font-size: var(--title);
+  line-height: 0.9;
+  letter-spacing: -0.065em;
+}
+.about-title em {
+  font-style: normal;
+  color: var(--orbit);
+}
+.about-duo {
   position: absolute;
-  left: 50%;
+  right: clamp(8px, 3.4vw, 64px);
   bottom: 0;
-  height: 94%;
+  height: min(100% - var(--pad) - 50px - 1.8 * var(--title), 560px); /* always clear of the title above */
   width: auto;
   max-width: none;
-  translate: -50% 0;
-  will-change: transform;
+}
+.about-intro {
+  position: absolute;
+  left: var(--pad);
+  bottom: calc(var(--pad) + 30px); /* room for the sound and motion buttons */
+  width: min(43%, 560px);
+}
+.about-intro > p {
+  max-width: 25ch;
+  text-wrap: balance;
+  font-size: clamp(20px, 1.9vw, 30px);
+  font-weight: 500;
+  line-height: 1.16;
+  letter-spacing: -0.035em;
+}
+.about-facts {
+  display: flex;
+  gap: clamp(18px, 2.6vw, 44px);
+  margin: clamp(20px, 2.6vw, 38px) 0 0;
+}
+.about-facts dt {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.about-facts dd {
+  margin: 6px 0 0;
+  font-size: 15px;
+  white-space: nowrap;
 }
 
-/* ---------- Mission / vision ---------- */
+/* ---------- 2. Mission and vision ---------- */
 .about-mission {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(32px, 6vw, 100px);
-  padding-block: var(--section-y);
+  padding-block: clamp(80px, 9vw, 140px) clamp(40px, 5vw, 80px);
 }
 .mission-copy {
   margin-top: 16px;
@@ -141,116 +145,403 @@
 .mission-copy .word {
   display: inline-block;
 }
+.annot-line {
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
 
-/* ---------- Story with presenting characters ---------- */
+/* ---------- 3. The story in stars ---------- */
 .story {
   display: grid;
-  gap: clamp(64px, 8vw, 128px);
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 72px);
 }
-.story-row {
+.story-sky {
+  position: sticky;
+  top: 0;
   display: grid;
-  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
-  gap: clamp(24px, 5vw, 80px);
-  align-items: end;
-  padding-bottom: clamp(28px, 3vw, 44px);
-  border-bottom: 1px solid var(--line);
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+  height: 100vh;
+  height: 100svh;
 }
-.story-row.is-reverse {
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
+.story-svg {
+  width: 100%;
+  height: auto;
+  max-height: 84vh;
+  overflow: visible;
 }
-.story-person {
-  justify-self: center;
-  height: clamp(300px, 34vw, 500px);
-  width: auto;
+.story-line {
+  fill: none;
+  stroke: var(--nebula);
+  stroke-width: 1.3;
+  stroke-dasharray: 1 1;
 }
-.story-row.is-reverse .story-person {
-  justify-self: center;
+.story-stars circle {
+  fill: var(--orbit);
+}
+.story-service {
+  font-size: 15.5px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  fill: var(--ink);
+}
+.story-bonds path {
+  fill: none;
+  stroke: var(--electric);
+  stroke-width: 1.8;
+}
+.story-people .halo {
+  fill: #2f6bff21;
+}
+.story-people circle {
+  fill: var(--electric);
+}
+.story-people text {
+  font-size: 19px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  text-anchor: middle;
+  fill: var(--ink);
+}
+/* Without motion the drawing rests in its last state: the finished mark with all services. */
+.story:not(.is-live) :is(.story-people, .story-bonds) {
+  display: none;
 }
 .story-text {
-  padding-bottom: clamp(8px, 2vw, 32px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 88vh;
+}
+.story-text:last-child {
+  min-height: 100vh;
 }
 .story-num {
   margin-right: 8px;
   color: var(--orbit);
 }
 .story-text h2 {
-  max-width: 16ch;
+  max-width: 14ch;
+  text-wrap: balance;
   margin: 18px 0 22px;
-  font-size: clamp(36px, 4.4vw, 70px);
+  font-size: clamp(36px, 4.5vw, 74px);
 }
 .story-text p:not(.eyebrow) {
-  max-width: 54ch;
+  max-width: 48ch;
+  text-wrap: pretty;
   font-size: 18px;
   line-height: 1.55;
   color: var(--muted);
 }
 
-/* ---------- Values: stacking cards ---------- */
-.values {
-  padding-block: var(--section-y) 0;
+/* ---------- 4. The team at night ---------- */
+.team {
+  padding: clamp(24px, 4vw, 64px) 12px 0;
 }
-.value-stack {
+.team-night {
+  --pad: clamp(18px, 3.2vw, 52px);
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  padding: clamp(56px, 7vw, 116px) var(--pad) var(--pad);
+  border-radius: calc(var(--radius) + 12px);
+  background: #040819;
+  color: var(--starlight);
+}
+.team-night::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("../assets/home/nebula.webp") 50% 40% / cover;
+}
+/* the night sky loads when the visitor gets near */
+html.js .team:not(.is-near) .team-night::before {
+  background-image: none;
+}
+.team-head {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
+  align-items: end;
+  column-gap: 32px;
+  margin-bottom: clamp(32px, 4.4vw, 68px);
+}
+.team-head .eyebrow {
+  grid-column: 1 / -1;
+  margin-bottom: 22px;
+  color: #a9aef0;
+}
+.team-head h2 {
+  max-width: 11.5ch;
+}
+.team-head .block-sub {
+  max-width: 28ch;
+  margin: 0;
+  justify-self: end;
+  color: #c9caee;
+}
+.team-row {
+  --gap: clamp(12px, 1.5vw, 22px);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap);
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.value-card {
-  position: sticky;
-  top: calc(var(--header-h) + 12px + var(--i, 0) * 18px);
-  display: grid;
-  grid-template-columns: 120px minmax(0, 1.3fr) minmax(0, 1fr);
-  gap: clamp(16px, 3vw, 48px);
-  align-items: end;
-  min-height: clamp(220px, 24vw, 340px);
-  margin-bottom: clamp(18px, 2.4vw, 32px);
-  padding: clamp(26px, 3.6vw, 52px);
-  border-radius: calc(var(--radius) + 8px);
-  background: #fff;
-  box-shadow: 0 -8px 36px #0a10330d;
-  transform-origin: 50% 0;
+.team-row > li {
+  position: relative;
 }
-.value-card:nth-child(1) {
-  --i: 0;
+/* the piece of the line between two cards */
+.team-row > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 100%;
+  top: 30%;
+  width: var(--gap);
+  height: 1px;
+  background: #ffffffa6;
+  transform: scaleX(var(--bridge, 1));
+  transform-origin: 0 50%;
 }
-.value-card:nth-child(2) {
-  --i: 1;
-  background: var(--lavender);
+.team-row > li:nth-child(2)::after {
+  top: 42.8%;
 }
-.value-card:nth-child(3) {
-  --i: 2;
-  background: var(--orbit);
+.team-card {
+  --tone: #5f93ff;
+  --deep: #14309a;
+  --night: #030716;
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  border-radius: calc(var(--radius) + 4px);
+  background: radial-gradient(90% 66% at 50% 34%, var(--deep) 0%, var(--night) 100%);
+}
+.team-card[data-tone="violet"] {
+  --tone: #a78bff;
+  --deep: #3f1fa8;
+  --night: #070414;
+}
+.team-card[data-tone="silver"] {
+  --tone: #cdd8ff;
+  --deep: #3a4672;
+  --night: #05070f;
+}
+.team-star,
+.team-line,
+.team-person {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.team-star {
+  opacity: 0;
+  transition: opacity 0.9s var(--ease-out);
+}
+.team-card.is-lit .team-star {
+  opacity: 1;
+}
+.team-line path {
+  fill: none;
+  stroke: #ffffffa6;
+  stroke-width: 1;
+  stroke-dasharray: 1 1;
+}
+.team-line circle {
+  fill: #fff;
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+.team-person {
+  object-fit: cover;
+  object-position: 50% 100%;
+}
+.team-card::after { /* a dark foot, so the name is easy to read; and a fine edge */
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, transparent 48%, color-mix(in srgb, var(--night) 62%, transparent) 72%, color-mix(in srgb, var(--night) 94%, transparent) 100%);
+  box-shadow: inset 0 0 0 1px #ffffff1f;
+}
+.team-info {
+  position: absolute;
+  z-index: 1;
+  left: clamp(18px, 1.9vw, 30px);
+  right: clamp(18px, 1.9vw, 30px);
+  bottom: clamp(18px, 1.9vw, 30px);
+}
+.team-info h3 {
+  font-size: clamp(38px, 4.9vw, 82px);
+  line-height: 0.92;
+  letter-spacing: -0.06em;
   color: #fff;
 }
-.value-card:nth-child(4) {
-  --i: 3;
-  background: var(--ink);
+.team-info p {
+  margin-top: 14px;
+  font-family: var(--mono);
+  font-size: clamp(10.5px, 0.82vw, 12.5px);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #ffffffe6;
+}
+.team-index {
+  position: absolute;
+  z-index: 1;
+  right: clamp(18px, 1.9vw, 30px);
+  bottom: clamp(18px, 1.9vw, 30px);
+  font-family: var(--mono);
+  font-size: clamp(10.5px, 0.82vw, 12.5px);
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: 0.1em;
+  color: var(--tone);
+}
+
+/* the header turns light while it lies on the night panel */
+.site-header .brand,
+.site-header .tiny,
+.site-header .cta,
+.site-header .pill[aria-current="page"] {
+  transition:
+    color 0.3s,
+    background-color 0.3s;
+}
+.site-header.on-night .brand {
   color: var(--starlight);
 }
-.value-card:nth-child(5) {
-  --i: 4;
-  background: #2b67fb; /* electric, a touch deeper: white words stay readable */
-  color: #fff;
+.site-header.on-night .tiny {
+  color: #c9caee;
+}
+.site-header.on-night .cta,
+.site-header.on-night .pill[aria-current="page"] {
+  background-color: #26306e;
+}
+.site-header.on-night::before {
+  inset: 0 12px;
+  background: linear-gradient(#050a1f 34%, #050a1f00);
+}
+
+/* ---------- 5. Five values ---------- */
+.values {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  column-gap: clamp(32px, 7vw, 120px);
+  padding-top: var(--section-y);
+}
+.values-side {
+  position: sticky;
+  top: calc(var(--header-h) + 8px);
+  align-self: start;
+}
+.values-side h2 {
+  max-width: 9ch;
+  margin-top: 20px;
+  font-size: clamp(40px, 5vw, 84px);
+}
+.values-guide {
+  position: relative;
+  width: min(100%, 41vh);
+  aspect-ratio: 1;
+  margin-top: clamp(32px, 6vh, 72px);
+}
+.values-guide img {
+  position: absolute;
+  inset: 7%;
+  width: 86%;
+  height: 86%;
+  object-fit: contain;
+  opacity: 0;
+  transform: translateY(16px) scale(0.92) rotate(-3deg);
+  transition:
+    opacity 0.28s linear,
+    transform 0.6s cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+.values-guide img.is-on {
+  opacity: 1;
+  transform: none;
+}
+.values-orbit {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 42%, #ffffff 0%, #e3e4f9 62%, #dadbf5 100%);
+}
+.values-orbit::before {
+  content: "";
+  position: absolute;
+  inset: -5%;
+  border: 1.5px dotted var(--nebula);
+  border-radius: 50%;
+}
+.values-orbit i {
+  position: absolute;
+  inset: -5%;
+  transform: rotate(var(--turn, -60deg));
+  transition: transform 1s var(--ease-out);
+}
+.values-orbit i::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -6px;
+  width: 13px;
+  height: 13px;
+  margin-left: -6.5px;
+  border-radius: 50%;
+  background: var(--electric);
+  box-shadow: 0 0 0 6px #2f6bff26;
+}
+.value-list {
+  margin: 0;
+  padding: 0 0 clamp(0px, 4vh, 60px);
+  list-style: none;
+}
+.value-row {
+  display: grid;
+  grid-template-columns: clamp(40px, 5vw, 84px) minmax(0, 1fr);
+  padding-block: clamp(28px, 3.5vw, 58px);
+  border-top: 1px solid var(--line);
+}
+.value-row:last-child {
+  border-bottom: 1px solid var(--line);
 }
 .value-num {
-  align-self: start;
+  padding-top: 0.7em;
   font-family: var(--mono);
   font-size: 13px;
   font-weight: 500;
   letter-spacing: 0.14em;
+  color: var(--orbit);
 }
-.value-card h3 {
-  font-size: clamp(36px, 4.6vw, 76px);
-  letter-spacing: -0.055em;
+.value-row h3 {
+  font-size: clamp(34px, 4.7vw, 78px);
+  letter-spacing: -0.058em;
+  transition: color 0.45s var(--ease-out);
 }
-.value-card p {
-  max-width: 32ch;
+.value-row p {
+  max-width: 36ch;
+  text-wrap: pretty;
+  margin-top: 14px;
   font-size: clamp(17px, 1.4vw, 21px);
   line-height: 1.4;
+  color: var(--muted);
+}
+.values.is-live .value-row:not(.is-on) h3 {
+  color: #7d83b4;
+}
+.value-pose {
+  display: none;
 }
 
-/* ---------- Client journey ---------- */
+/* ---------- 6. Client journey ---------- */
 .journey-about {
-  padding-block: var(--section-y) 0;
+  padding-block: var(--section-y);
 }
 .journey-track {
   position: relative;
@@ -276,6 +567,7 @@
   border-radius: 50%;
   background: var(--electric);
   box-shadow: 0 0 0 6px #2f6bff26;
+  z-index: 1;
   will-change: transform;
 }
 .journey-steps {
@@ -286,7 +578,7 @@
   padding: 0;
   list-style: none;
 }
-.journey-steps li {
+.journey-steps > li {
   display: grid;
   align-content: start;
   gap: 12px;
@@ -298,342 +590,108 @@
   border: 1.5px solid var(--orbit);
   background: var(--paper);
   margin-bottom: 14px;
+  position: relative; /* in front of the dotted line */
   transition: background 0.4s;
 }
-.journey-steps li.is-lit .step-dot {
+.journey-steps > li.is-lit .step-dot {
   background: var(--orbit);
 }
 .journey-steps h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
   font-size: clamp(28px, 2.6vw, 40px);
   letter-spacing: -0.045em;
 }
 .journey-steps p:not(.eyebrow) {
   max-width: 36ch;
+  min-height: 4.4em;
   font-size: 17px;
   color: var(--muted);
 }
 .step-kind {
-  justify-self: start;
-  margin-top: 6px;
-  padding: 6px 12px;
+  padding: 6px 11px;
   border-radius: 999px;
   background: #fff;
   font-family: var(--mono);
   font-size: 11px;
   font-weight: 500;
-  letter-spacing: 0.14em;
+  line-height: 1.2;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--orbit);
 }
-
-/* ---------- Team: showcase cards ---------- */
-.team {
-  padding-block: var(--section-y) 0;
-}
-.team-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(16px, 2vw, 28px);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.team-card {
-  display: grid;
-  gap: 18px;
-  border-radius: calc(var(--radius) + 8px);
-  outline: none;
-  -webkit-tap-highlight-color: transparent;
-}
-.team-portrait {
-  position: relative;
-  overflow: hidden;
-  aspect-ratio: 4 / 5;
-  border-radius: calc(var(--radius) + 8px);
-  background: linear-gradient(165deg, #e8e9fb 0%, #d7d8f5 46%, #c6c8f2 100%);
-  box-shadow:
-    inset 0 0 0 1px #0a103314,
-    0 1px 2px #0a10330a;
-  transition: box-shadow 0.5s var(--ease-out);
-  will-change: transform;
-}
-.team-portrait img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.9s var(--ease-out);
-}
-.team-rings {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.team-rings circle {
-  stroke: #ffffffa6;
-  stroke-width: 1.2;
-  vector-effect: non-scaling-stroke;
-}
-.team-mono {
-  position: absolute;
-  left: 50%;
-  top: 46%;
-  display: grid;
-  place-items: center;
-  width: 68px;
-  height: 68px;
-  translate: -50% -50%;
-  border-radius: 50%;
-  background: #ffffffc7;
-  box-shadow: 0 10px 28px #2b45d81f;
-  color: var(--ink);
-  font-size: 20px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  transition: transform 0.6s var(--ease-out);
-}
-.team-annot,
-.team-index {
-  position: absolute;
-  bottom: 16px;
-  font-family: var(--mono);
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #3b4170cc;
-}
-.team-annot {
-  left: 18px;
-}
-.team-index {
-  right: 18px;
-}
-.team-card.has-photo .team-index {
-  color: #f1f2fbe6;
-}
-.team-sheen {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at var(--mx, 50%) var(--my, 32%), #ffffff57 0%, #ffffff00 46%);
-  opacity: 0;
-  transition: opacity 0.5s var(--ease-out);
-  pointer-events: none;
-}
-.team-info {
-  padding: 0 4px;
-}
-.team-info h3 {
-  font-size: clamp(26px, 2.4vw, 38px);
-  letter-spacing: -0.045em;
-  transition: color 0.4s var(--ease-out);
-}
-.team-info p {
-  margin-top: 6px;
-  font-size: 16px;
-  color: var(--muted);
-}
-
-/* Raised state: hover (fine pointers) and keyboard focus share it. */
-@media (hover: hover) {
-  .team-card:hover .team-portrait {
-    box-shadow:
-      inset 0 0 0 2px var(--orbit),
-      0 26px 50px #0a103326;
-  }
-  .team-card:hover .team-sheen {
-    opacity: 1;
-  }
-  .team-card:hover .team-mono {
-    transform: translateY(-4px) scale(1.05);
-  }
-  .team-card:hover .team-portrait img {
-    transform: scale(1.04);
-  }
-  .team-card:hover .team-info h3 {
-    color: var(--orbit);
-  }
-}
-.team-card:focus-visible .team-portrait {
-  box-shadow:
-    inset 0 0 0 2px var(--orbit),
-    0 26px 50px #0a103326,
-    0 0 0 3px var(--paper),
-    0 0 0 6px var(--electric);
-}
-.team-card:focus-visible .team-sheen {
-  opacity: 1;
-}
-.team-card:focus-visible .team-mono {
-  transform: translateY(-4px) scale(1.05);
-}
-.team-card:focus-visible .team-info h3 {
-  color: var(--orbit);
-}
-/* Touch: a gentle press, no sticky hover. */
-@media (hover: none) {
-  .team-card:active .team-portrait {
-    transform: scale(0.985);
-    transition: transform 0.2s var(--ease-out);
-  }
-}
-
-/* ---------- Pillars ---------- */
-.pillars {
-  padding-block: var(--section-y) 0;
-}
-.pillar-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(14px, 1.6vw, 24px);
-}
-.pillar {
-  display: grid;
-  align-content: start;
-  gap: 14px;
-  padding: clamp(24px, 2.6vw, 36px);
-  border-radius: calc(var(--radius) + 4px);
-  background: #fff;
-}
-.pillar h3 {
-  font-size: clamp(28px, 2.6vw, 40px);
-  letter-spacing: -0.045em;
-}
-.pillar ul {
+.step-list {
   margin: 8px 0 0;
   padding: 0;
   list-style: none;
 }
-.pillar li a {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 13px 0;
+.step-list li {
+  padding: 12px 0;
   border-top: 1px solid var(--line);
   font-size: 16px;
-  transition: color 0.3s, padding 0.4s var(--ease-out);
 }
-.pillar li a::after {
-  content: "↗";
-  color: var(--nebula);
-  transition: transform 0.4s var(--ease-out), color 0.3s;
-}
-.pillar li a:hover,
-.pillar li a:focus-visible {
-  color: var(--orbit);
-  padding-left: 6px;
-}
-.pillar li a:hover::after {
-  color: var(--electric);
-  transform: translate(2px, -2px);
+.journey-all {
+  margin-top: clamp(28px, 3vw, 44px);
 }
 
-/* ---------- Gallery marquee ---------- */
-.about-gallery {
-  padding: var(--section-y) 0 0;
+/* ---------- Smaller screens ---------- */
+@media (max-width: 1100px) {
+  .team-index {
+    display: none;
+  }
 }
-.gallery-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0 var(--gutter);
-  margin-bottom: 22px;
-}
-.gallery-viewport {
-  overflow: hidden;
-}
-.gallery-track {
-  display: flex;
-  gap: 16px;
-  width: max-content;
-  margin: 0;
-  padding: 0 var(--gutter);
-  list-style: none;
-  will-change: transform;
-}
-.g-tile {
-  flex: none;
-  position: relative;
-  overflow: hidden;
-  display: grid;
-  place-items: center;
-  width: clamp(220px, 22vw, 340px);
-  aspect-ratio: 1;
-  border-radius: var(--radius);
-  font-size: clamp(30px, 3vw, 48px);
-  font-weight: 500;
-  letter-spacing: -0.05em;
-  line-height: 1;
-}
-.g-mark {
-  background: #fff;
-}
-.g-mark img {
-  width: 46%;
-}
-.g-type {
-  background: var(--orbit);
-  color: #fff;
-  text-align: center;
-}
-.g-code {
-  background: var(--ink);
-  color: #fff;
-  align-content: center;
-  gap: 14px;
-}
-.g-code span {
-  font-family: var(--mono);
-  font-size: 13px;
-  color: var(--nebula);
-  letter-spacing: 0;
-}
-.g-image img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.g-image span {
-  position: absolute;
-  left: 14px;
-  bottom: 14px;
-  padding: 6px 10px;
-  border-radius: 999px;
-  background: #f1f2fbe6;
-  font-family: var(--mono);
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ink);
-}
-.g-mascot {
-  background: var(--lavender);
-}
-.g-mascot img {
-  height: 78%;
-  width: auto;
-}
-
-/* ---------- Closing call to action (single centred line) ---------- */
-.about-cta {
-  display: grid;
-  justify-items: center;
-  gap: 28px;
-  padding-block: var(--section-y);
-  text-align: center;
-}
-.about-cta h2 {
-  font-size: clamp(44px, 6.4vw, 110px);
-}
-
-/* ---------- Responsive ---------- */
 @media (max-width: 900px) {
-  .about-hero-grid,
+  .about-hero {
+    padding-inline: 8px;
+  }
+  .about-stage {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: min(calc(100svh - var(--header-h) - 10px), 760px);
+    max-height: none;
+    padding-bottom: 0;
+    --title: 10.7vw;
+  }
+  .about-intro {
+    display: contents;
+  }
+  .about-intro > p {
+    order: 1;
+    max-width: 26ch;
+    margin-top: 18px;
+  }
+  .about-facts {
+    order: 2;
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 22px 0 0;
+    padding-top: 14px;
+    border-top: 1px solid #0a10331f;
+  }
+  .about-duo {
+    order: 3;
+    position: static;
+    width: 118%;
+    height: auto;
+    margin: auto -9% 0;
+    padding-top: 22px;
+  }
+  .about-facts dt {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+  }
+  .about-facts dd {
+    font-size: 14px;
+  }
+
   .about-mission,
-  .block-head {
+  .block-head,
+  .team-head {
     grid-template-columns: 1fr;
   }
   .block-head > :not(.eyebrow) {
@@ -642,28 +700,80 @@
   .block-head > .eyebrow {
     padding: 0 0 12px;
   }
-  .portrait-frame {
-    aspect-ratio: 16 / 10;
+  .team-head .block-sub {
+    justify-self: start;
+    margin-top: 16px;
   }
-  .story-row {
-    grid-template-columns: minmax(0, 0.55fr) minmax(0, 1fr);
-    align-items: center;
+
+  /* the drawing stays at the top, the words pass below it */
+  .story {
+    display: block;
   }
-  .story-row.is-reverse {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 0.55fr);
-    align-items: center;
+  .story-sky {
+    top: 0;
+    z-index: 2;
+    height: 50vh;
+    height: 50svh;
+    margin-inline: calc(var(--gutter) * -1);
+    padding: calc(var(--header-h) - 12px) var(--gutter) 40px;
+    background: linear-gradient(var(--paper) calc(100% - 36px), #f1f2fb00);
   }
-  .story-person {
-    height: clamp(220px, 46vw, 380px);
+  .story-svg {
+    height: 100%;
+    max-height: none;
   }
-  .value-card {
-    grid-template-columns: 1fr;
+  .story-service {
+    font-size: 19px;
+  }
+  .story-people text {
+    font-size: 23px;
+  }
+  .story-text,
+  .story-text:last-child {
+    justify-content: flex-start;
     min-height: 0;
+    padding-block: 4vh 16vh;
   }
+  .story-text:last-child {
+    padding-bottom: 10vh;
+  }
+
+  .values {
+    display: block;
+  }
+  .values-side {
+    position: static;
+    margin-bottom: 36px;
+  }
+  .values-guide {
+    display: none;
+  }
+  .value-row {
+    grid-template-columns: 40px minmax(0, 1fr) clamp(76px, 22vw, 132px);
+    column-gap: 4px;
+    align-items: center;
+    padding-block: 20px;
+  }
+  .value-num {
+    align-self: start;
+    padding-top: 0.9em;
+  }
+  .value-row p {
+    margin-top: 8px;
+  }
+  .value-pose {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
   .journey-steps {
     grid-template-columns: 1fr;
-    gap: 36px;
+    gap: 44px;
     padding-left: 56px;
+  }
+  .journey-steps p:not(.eyebrow) {
+    min-height: 0;
   }
   .journey-line-about {
     display: none;
@@ -680,53 +790,50 @@
     top: 0;
     left: 13px;
   }
-  .step-dot {
-    position: absolute;
-    left: 0;
-    width: 40px;
-    height: 40px;
-    margin: 0;
-  }
-  .journey-steps li {
+  .journey-steps > li {
     position: relative;
   }
-  .journey-steps li .step-dot {
+  .journey-steps > li .step-dot {
+    position: absolute;
     left: -56px;
+    margin: 0;
   }
-  .pillar-grid {
-    grid-template-columns: 1fr;
+}
+@media (max-width: 760px) {
+  .story-service {
+    font-size: 25px;
+  }
+  .story-people text {
+    font-size: 30px;
+  }
+
+  /* three cards side by side, moved with the thumb; the next one always peeks in */
+  .team-row {
+    display: flex;
+    margin-inline: calc(var(--pad) * -1);
+    padding-inline: var(--pad);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--pad);
+    scrollbar-width: none;
+  }
+  .team-row::-webkit-scrollbar {
+    display: none;
+  }
+  .team-row > li {
+    flex: 0 0 min(78vw, 360px);
+    scroll-snap-align: start;
+  }
+  .team-info h3 {
+    font-size: clamp(44px, 14vw, 64px);
   }
 }
 @media (max-width: 600px) {
-  .portrait-frame {
-    aspect-ratio: 4 / 3.4;
+  .about-stage {
+    --title: clamp(46px, 14.6vw, 84px);
   }
-  .portrait-frame img {
-    height: auto;
-    width: 112%;
-  }
-  .story-row,
-  .story-row.is-reverse {
-    grid-template-columns: 1fr;
-  }
-  .story-row .story-person,
-  .story-row.is-reverse .story-person {
-    grid-column: 1;
-    grid-row: 1;
-    justify-self: start;
-    height: 240px;
-  }
-  .story-row.is-reverse .story-person {
-    justify-self: end;
-  }
-  .story-row.is-reverse .story-text {
-    grid-column: 1;
-  }
-  .annot > div {
-    grid-template-columns: 96px 1fr;
-  }
-  .team-grid {
-    grid-template-columns: 1fr;
-    max-width: 440px;
+  .about-intro > p {
+    font-size: 19px;
   }
 }
