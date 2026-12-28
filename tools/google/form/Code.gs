@@ -11,6 +11,8 @@
 const INBOX = "codeconstellation.business@gmail.com";
 const SITE = "https://codeconstellation.in";
 const ZONE = "Asia/Kolkata";
+const DAY = "d mmm yyyy";
+const MOMENT = "d mmm yyyy, hh:mm";
 const KEY = "@@KEY@@"; // the second script shows this key
 
 /* ---------- The form ---------- */
@@ -38,7 +40,7 @@ function doPost(e) {
     // The Sheet and the email do not wait for each other. One of the two is enough to have the enquiry.
     const failed = [];
     try {
-      tab("Enquiries").appendRow([time, text(name), text(email), text(brief), text(page), text(from), robot ? "Spam" : "New", ""]);
+      add("Enquiries", [time, text(name), text(email), text(brief), text(page), text(from), robot ? "Spam" : "New", ""], MOMENT);
     } catch (err) {
       failed.push("Not saved in the Sheet: " + err);
     }
@@ -124,7 +126,7 @@ function takeNumbers(sent) {
   sent.days.forEach((d) => {
     const row = [new Date(d[0] + "T00:00:00+05:30"), d[1], d[2], d[3], text(d[4])];
     const at = known.indexOf(d[0]);
-    if (at < 0) sheet.appendRow(row);
+    if (at < 0) add("Google", row, DAY);
     else sheet.getRange(at + 2, 1, 1, 5).setValues([row]);
   });
   if (sheet.getLastRow() > 2) sheet.getRange(2, 1, sheet.getLastRow() - 1, 5).sort(1);
@@ -148,9 +150,15 @@ function attempt(what, job) {
   }
 }
 function note(what, result, details) {
-  const sheet = tab("Checks");
-  sheet.appendRow([new Date(), what, result, text(details)]);
+  const sheet = add("Checks", [new Date(), what, result, text(details)], MOMENT);
   if (sheet.getLastRow() > 1500) sheet.deleteRows(2, 700); // about a year stays
+}
+/* A new last row. The date in its first cell is written the way we read it. */
+function add(name, row, pattern) {
+  const sheet = tab(name);
+  sheet.appendRow(row);
+  sheet.getRange(sheet.getLastRow(), 1).setNumberFormat(pattern);
+  return sheet;
 }
 function tab(name) {
   return SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);
@@ -189,31 +197,28 @@ function buildTabs() {
     s.setFrozenRows(1);
     return s;
   };
-  const day = "d mmm yyyy";
-  const moment = "d mmm yyyy, hh:mm";
-
   const e = list("Enquiries", ["Time", "Name", "Email", "What they need", "Page", "Came from", "Status", "Notes"], [150, 160, 230, 420, 120, 180, 110, 260], "Source: the contact form on codeconstellation.in. New enquiries arrive by themselves. Change Status and Notes by hand.");
   if (e) {
-    e.getRange("A2:A").setNumberFormat(moment);
+    e.getRange("A2:A").setNumberFormat(MOMENT);
     e.getRange("G2:G").setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(["New", "Replied", "Call booked", "Won", "Lost", "Spam", "Test"], true).build());
     colour(e, "G2:G", { New: "#FFF2CC", Won: "#D9EAD3" });
   }
   const v = list("Visitors", ["Date", "Visitors", "Visits", "Page views", "Top pages", "Came from", "Countries"], [120, 100, 100, 100, 300, 260, 240], "Source: Metricool visitor counter on codeconstellation.in. The daily report writes one row for each finished day.");
   if (v) {
-    v.getRange("A2:A").setNumberFormat(day).setHorizontalAlignment("left");
+    v.getRange("A2:A").setNumberFormat(DAY).setHorizontalAlignment("left");
     v.getRange("B2:D").setNumberFormat("#,##0");
     v.getRange("B1:D1").setHorizontalAlignment("right");
   }
   const g = list("Google", ["Date", "Clicks", "Times shown", "Average place", "Top searches"], [120, 100, 120, 120, 560], "Source: Google Search Console, property codeconstellation.in. Google is two to three days late and corrects the newest days.");
   if (g) {
-    g.getRange("A2:A").setNumberFormat(day).setHorizontalAlignment("left");
+    g.getRange("A2:A").setNumberFormat(DAY).setHorizontalAlignment("left");
     g.getRange("B2:C").setNumberFormat("#,##0");
     g.getRange("D2:D").setNumberFormat("0.0");
     g.getRange("B1:D1").setHorizontalAlignment("right");
   }
   const c = list("Checks", ["Time", "Check", "Result", "Details"], [160, 160, 110, 640], "Source: automatic checks, every morning.");
   if (c) {
-    c.getRange("A2:A").setNumberFormat(moment).setHorizontalAlignment("left");
+    c.getRange("A2:A").setNumberFormat(MOMENT).setHorizontalAlignment("left");
     colour(c, "C2:C", { OK: "#D9EAD3", Problem: "#F4CCCC" });
   }
 
@@ -237,7 +242,7 @@ function buildTabs() {
   o.getRange("A5").setNote("Added up day by day. A person who comes back on another day counts again.");
   o.getRange("B5:D10").setNumberFormat("#,##0");
   o.getRange("E5:E10").setNumberFormat("0%");
-  o.getRange("F5:F10").setNumberFormat(day);
+  o.getRange("F5:F10").setNumberFormat(DAY);
   o.getRange("B4:F10").setHorizontalAlignment("right");
 
   band(o.getRange("A12:F12").setValues([["Checks", "Result", "Last checked", "Details", "", ""]]));
@@ -248,7 +253,7 @@ function buildTabs() {
     o.getRange(r, 4, 1, 3).merge().setWrap(true);
     o.setRowHeight(r, 46);
   });
-  o.getRange("C13:C16").setNumberFormat(moment);
+  o.getRange("C13:C16").setNumberFormat(MOMENT);
   o.getRange("B13:D16").setHorizontalAlignment("left");
   colour(o, "B13:B16", { OK: "#D9EAD3", Problem: "#F4CCCC" });
   o.getRange("A17:B17").setValues([["Enquiries waiting for an answer", '=COUNTIF(Enquiries!$G$2:$G,"New")']]);

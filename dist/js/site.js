@@ -352,7 +352,9 @@
         return;
       }
       const first = data.get("name").trim().split(/\s+/)[0];
-      done.querySelector("h3").textContent = first.length > 1 && first.length < 18 ? `Thank you, ${first}.` : "Thank you.";
+      const thanks = done.querySelector("h3");
+      if (first.length > 1 && first.length < 18) thanks.replaceChildren("Thank you,", document.createElement("br"), `${first}.`);
+      else thanks.textContent = "Thank you.";
       dialog.classList.add("is-sent");
       dialog.scrollTop = 0;
       done.focus({ preventScroll: true });
