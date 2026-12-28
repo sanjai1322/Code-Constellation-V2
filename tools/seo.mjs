@@ -48,6 +48,7 @@ const PROJECT = {
 const PAGE = {
   about: ["About Code Constellation | Creative technology studio, India", "Code Constellation is a creative technology studio founded by Sanjai K in Tamil Nadu, India. One team for brand, websites, 3D, AI automation and growth."],
   work: ["Work: 3D websites, brands and AI projects | Code Constellation", "Websites, brand identities, 3D worlds and AI automations by Code Constellation. Open the projects, from jewellery and hotels to property, food and clinics."],
+  "3d-websites": ["3D website design and development studio | Code Constellation", "We design and build 3D websites for brands worldwide: live 3D scenes, products people can turn, and films that play as you scroll. See some we built."],
   privacy: ["Privacy | Code Constellation", "How Code Constellation handles your details: what the contact form saves, how visits are counted, and how to have your data corrected or deleted."],
 };
 /* The same seven services, in the same words, as the "This is our thing" section of the home page. */
@@ -81,6 +82,10 @@ function dateOf(rel, html) {
   if (!DATES[rel] || DATES[rel].mark !== mark) DATES[rel] = { mark, date: today() };
   return DATES[rel].date;
 }
+
+/* The questions and answers that stand on a page, for Google and AI assistants. */
+const questions = (html) =>
+  [...html.matchAll(/<summary>([\s\S]*?)<\/summary>\s*<div class="faq-body">([\s\S]*?)<\/div>/g)].map((m) => ({ "@type": "Question", name: plain(m[1]), acceptedAnswer: { "@type": "Answer", text: plain(m[2]) } }));
 
 const STUDIO = { "@id": `${SITE}/#studio` };
 const studioShort = { "@type": "Organization", ...STUDIO, name: "Code Constellation", url: `${SITE}/`, logo: `${SITE}/assets/share/icon-512.png` };
@@ -149,7 +154,8 @@ const ICONS = `<link rel="icon" type="image/png" sizes="96x96" href="/assets/sha
     <link rel="apple-touch-icon" href="/assets/share/icon-180.png" />`;
 const ICON_LINE = '    <link rel="icon" href="';
 
-export function makeSeo({ DIST, PROJECTS, TEAM }) {
+/* A page that is online but not shown yet: search engines are told to leave it out, and no list names it. */
+export function makeSeo({ DIST, PROJECTS, TEAM, hidden = [] }) {
   const sharePicture = (name) => `${SITE}/assets/share/${existsSync(join(DIST, "assets/share", `${name}.jpg`)) ? name : "home"}.jpg`;
   const bySlug = Object.fromEntries(PROJECTS.map((p) => [p.slug, p]));
   const missing = PROJECTS.filter((p) => !PROJECT[p.slug]).map((p) => p.slug);
@@ -202,7 +208,8 @@ export function makeSeo({ DIST, PROJECTS, TEAM }) {
     const p = bySlug[slug];
     const [title, description] = p ? (PROJECT[slug] ? [`${PROJECT[slug][2] || p.name}: ${PROJECT[slug][0]} | Code Constellation`, PROJECT[slug][1]] : [ownTitle, ownLead]) : PAGE[path] || [ownTitle, ownLead];
     const image = sharePicture(p ? slug : path);
-    dates[url] = dateOf(rel, html);
+    const isHidden = hidden.includes(path);
+    if (!isHidden) dates[url] = dateOf(rel, html);
     let graph;
     if (p) graph = projectGraph(p, url, title, description);
     else if (path === "work")
@@ -220,12 +227,26 @@ export function makeSeo({ DIST, PROJECTS, TEAM }) {
         { ...studioFull, employee: (TEAM || []).filter((m) => !/^Sanjai/.test(m.name)).map((m) => ({ "@type": "Person", name: m.name, jobTitle: m.role })) },
         FOUNDER,
       ];
+    else if (path === "3d-websites")
+      graph = [
+        webPage("WebPage", url, title, description, image, dates[url], { mainEntity: { "@id": `${url}#service` } }),
+        crumbs(["Home", `${SITE}/`], ["3D websites", url]),
+        { "@type": "Service", "@id": `${url}#service`, name: "3D website design and development", serviceType: "3D website design", description, url, provider: STUDIO, areaServed: "Worldwide" },
+        {
+          "@type": "ItemList",
+          name: "3D websites by Code Constellation",
+          itemListElement: [...html.matchAll(/<li class="project-card"[\s\S]*?href="work\/([a-z0-9-]+)\.html"/g)].map(([, one], i) => ({ "@type": "ListItem", position: i + 1, name: `${bySlug[one].name}: ${what(bySlug[one])}`, url: `${SITE}/work/${one}` })),
+        },
+        { "@type": "FAQPage", "@id": `${url}#faq`, isPartOf: { "@id": `${url}#page` }, mainEntity: questions(html) },
+        studioShort,
+      ];
     else graph = [webPage("WebPage", url, title, description, image, dates[url]), studioShort];
     pictures[url] ||= [];
+    const card = shareCard(url, p ? ownTitle : title, p ? p.lead : description, image);
     return html
       .replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`)
       .replace(/<meta name="description" content="[^"]*"/, `<meta name="description" content="${esc(description)}"`)
-      .replace(ICON_LINE, `    ${shareCard(url, p ? ownTitle : title, p ? p.lead : description, image)}\n    ${ld(graph)}\n    ${ICONS}\n${ICON_LINE}`);
+      .replace(ICON_LINE, `    ${isHidden ? card.replace(/(<meta name="robots" content=")[^"]*/, "$1noindex") : card}\n    ${ld(graph)}\n    ${ICONS}\n${ICON_LINE}`);
   }
 
   /* ---------- the home page is written by hand; its tags sit between two markers ---------- */
@@ -242,13 +263,13 @@ export function makeSeo({ DIST, PROJECTS, TEAM }) {
     const description = plain(html.match(/<meta\s+name="description"\s+content="([^"]*)"/)[1]);
     const image = sharePicture("home");
     dates[url] = dateOf("index.html", html);
-    faq = [...html.matchAll(/<summary>([\s\S]*?)<\/summary>\s*<div class="faq-body">([\s\S]*?)<\/div>/g)].map((m) => [plain(m[1]), plain(m[2])]);
+    faq = questions(html).map((q) => [q.name, q.acceptedAnswer.text]);
     const graph = [
       studioFull,
       FOUNDER,
       { "@type": "WebSite", "@id": `${SITE}/#website`, url, name: "Code Constellation", description: ABOUT_US, inLanguage: "en", publisher: STUDIO },
       webPage("WebPage", url, title, description, image, dates[url], { about: STUDIO }),
-      { "@type": "FAQPage", "@id": `${url}#faq`, isPartOf: { "@id": `${url}#page` }, mainEntity: faq.map(([q, t]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: t } })) },
+      { "@type": "FAQPage", "@id": `${url}#faq`, isPartOf: { "@id": `${url}#page` }, mainEntity: questions(html) },
     ];
     pictures[url] = [image];
     writeFileSync(file, `${html.slice(0, a + start.length)}\n    ${shareCard(url, "Code Constellation | From idea to orbit.", description, image)}\n    ${ld(graph)}\n    ${ICONS}\n    ${html.slice(z)}`);
@@ -257,7 +278,7 @@ export function makeSeo({ DIST, PROJECTS, TEAM }) {
 
   /* ---------- the files that search engines and AI assistants read ---------- */
   function files() {
-    const pages = [`${SITE}/`, `${SITE}/work`, `${SITE}/about`, ...PROJECTS.map((p) => `${SITE}/work/${p.slug}`), `${SITE}/privacy`];
+    const pages = [`${SITE}/`, `${SITE}/work`, `${SITE}/about`, ...(hidden.includes("3d-websites") ? [] : [`${SITE}/3d-websites`]), ...PROJECTS.map((p) => `${SITE}/work/${p.slug}`), `${SITE}/privacy`];
     writeFileSync(
       join(DIST, "sitemap.xml"),
       `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${pages
@@ -314,7 +335,7 @@ Sitemap: ${SITE}/sitemap.xml
 - [Home](${SITE}/): the studio, its services and common questions
 - [Work](${SITE}/work): all ${PROJECTS.length} projects
 - [About](${SITE}/about): mission, values, how we work and the team
-- [Privacy](${SITE}/privacy): what the contact form saves and how visits are counted
+${hidden.includes("3d-websites") ? "" : `- [3D websites](${SITE}/3d-websites): live 3D and film websites, how we build them and common questions\n`}- [Privacy](${SITE}/privacy): what the contact form saves and how visits are counted
 
 ## Services
 

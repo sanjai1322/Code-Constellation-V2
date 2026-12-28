@@ -1674,7 +1674,7 @@ function footer({ base }) {
           <p class="eyebrow">Explore</p>
           <a class="footer-link" href="${base}work.html">Work</a>
           <a class="footer-link" href="${base}about.html">About</a>
-          <a class="footer-link" href="${base}index.html#services">Services</a>
+          <a class="footer-link" href="${base}index.html#services">Services</a>${SHOW_3D_PAGE ? `\n          <a class="footer-link" href="${base}3d-websites.html">3D websites</a>` : ""}
         </div>
         <div>
           <p class="eyebrow">Based here. Built for everywhere.</p>
@@ -2037,7 +2037,7 @@ function workPage() {
         </div>
         <div class="work-intro">
           <img class="work-mascot" src="${base}assets/characters/mascot-point.webp?v=2" alt="" width="701" height="900" decoding="async" />
-          <p>Projects of our own and lab experiments.</p>
+          <p>Projects of our own and lab experiments.${SHOW_3D_PAGE ? ` <a href="${base}3d-websites.html">How we build 3D websites</a>` : ""}</p>
         </div>
       </section>
 
@@ -2285,6 +2285,132 @@ ${p.notes.map((n) => `          <li>${esc(n)}</li>`).join("\n")}
 }
 
 /* ------------------------------------------------------------------ */
+/* 3D websites: the page for people who look for a studio that builds them */
+/* ------------------------------------------------------------------ */
+/* false: the page is online at its address, but no page links to it and search engines are told to leave it out.
+   true: it is linked from Home, Work and the footer, and it is in the sitemap and in llms.txt. */
+const SHOW_3D_PAGE = false;
+const THREE_BUILT = ["under-construction", "somebody-lives-here", "seven-deserts", "the-morning-of", "pull-the-thread", "commit-city", "poppio", "kaamos", "solenne"];
+const THREE_ASKED = [
+  ["What is a 3D website?", "A website where part of the page is a three-dimensional scene. People can turn a product, walk through a place or play with it, right in the browser. There is nothing to install."],
+  ["What does a 3D website cost?", "It depends on how much has to be modelled, what people can do with it and how many pages there are. One product to turn around is a small job, a whole world is a big one. Tell us what you have in mind, and you get a clear proposal before work begins."],
+  ["How long does it take?", "The 3D decides that. One scene is much quicker than a website with many. We agree on the dates with you before we start, and you can follow the work while it grows."],
+  ["Does it work on a phone?", "Yes. We make a phone version of every scene: lighter models, smaller pictures, and a still picture where a phone cannot show 3D. People who prefer less motion get a calm version."],
+  ["Will 3D make our website slow?", "Not when the page comes first and the 3D after it. That is how we build. On 28 December 2026 the home page of this website, with its films and its night sky, scored 100 of 100 for speed in Google’s PageSpeed test on a phone."],
+  ["Can Google and AI assistants read a 3D website?", "They read words. So we keep the words as real text on the page, with clear titles and descriptions, and put the scene around them. People get the 3D, search engines get the text."],
+  ["Can you add 3D to the website we already have?", "Yes. A product to turn around or one moving scene can live inside an existing page. We look at how your website is built and tell you what is possible."],
+  ["What do you need from us to start?", "What you sell, and what people should do at the end: book, buy or ask. Photos, drawings and 3D files help if you have them. If you don’t, we make them."],
+];
+function threePage() {
+  const base = "";
+  const film = (slug, file, alt, label) => `<div class="three-film story-film"><img src="${base}assets/work/${slug}/${file}.webp" alt="${esc(alt)}" width="1920" height="1080" loading="lazy" decoding="async" /><video muted loop playsinline preload="none" aria-label="${esc(label)}"><source src="${base}assets/work/${slug}/${file}.webm" type="video/webm" /><source src="${base}assets/work/${slug}/${file}.mp4" type="video/mp4" /></video></div>`;
+  const row = (what, live, movie) => `            <tr><th scope="row">${what}</th><td data-kind="Live 3D">${live}</td><td data-kind="A film you scroll">${movie}</td></tr>`;
+  const built = THREE_BUILT.map((slug) => PROJECTS.find((p) => p.slug === slug));
+  const body = `
+    <main id="main" class="three">
+      <section class="three-hero" aria-labelledby="three-title">
+        <p class="eyebrow">3D websites</p>
+        <h1 id="three-title">
+          <span class="line-mask"><span>3D websites</span></span>
+          <span class="line-mask"><span>you can <em>walk into.</em></span></span>
+        </h1>
+        <div class="three-intro">
+          <p>We design and build 3D websites for brands worldwide: live scenes people can turn and explore, and films that play as they scroll. One studio does the idea, the design, the 3D and the code.</p>
+          <div class="three-actions">
+            <button class="cta" type="button" data-contact><span class="label">Let’s talk</span>${arrowChip}</button>
+            <button class="three-jump" type="button" data-go="three-built">See some we built</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="three-live" aria-labelledby="three-live-title">
+        <div class="three-window story-film">
+          <img src="${base}assets/work/breathe-out/photo-letting-go.webp" srcset="${base}assets/work/breathe-out/photo-letting-go-m.webp 1600w, ${base}assets/work/breathe-out/photo-letting-go.webp 2800w" sizes="(max-width: 760px) 180vw, 100vw" alt="A dandelion letting its seeds go at sunrise, with windmills and tulips behind it" width="2800" height="1400" fetchpriority="high" />
+          <video muted loop playsinline preload="none" aria-hidden="true"><source src="${base}assets/work/breathe-out/film-one-round.webm" type="video/webm" /><source src="${base}assets/work/breathe-out/film-one-round.mp4" type="video/mp4" /></video>
+          <div class="three-window-copy">
+            <h2 id="three-live-title">This one is live.</h2>
+            <p>Press start. The film stops and the real world opens, right here in your browser.</p>
+            <button class="cta" type="button" data-live="${base}play/breathe-out"><span class="label">Start</span>${arrowChip}</button>
+          </div>
+        </div>
+        <p class="three-note">Breathe Out, a small 3D world we made. It loads when you press start, about 9 MB. <a href="${base}work/breathe-out.html">Read how we made it</a></p>
+      </section>
+
+      <section class="three-kinds" aria-labelledby="three-kinds-title">
+        <h2 id="three-kinds-title">Two kinds of 3D website.</h2>
+        <div class="three-pair">
+          <article>
+            ${film("under-construction", "film-under-construction", "A blue work jacket on a yellow building site, with tiny builders on it", "A film of the Under Construction website: tiny builders sew a jacket while the page scrolls.")}
+            <h3>Live 3D</h3>
+            <p>The scene is made in the browser while people look at it. They can turn it, walk around in it and change it.</p>
+            <p class="three-good">Good for products people want to inspect, places they want to enter, games and data.</p>
+          </article>
+          <article>
+            ${film("aurelle", "film-aurelle", "A ring rising out of a pool of molten gold", "A film of the AURELLE website: the scroll takes a ring from raw gold to a hand.")}
+            <h3>A film you scroll</h3>
+            <p>We make a film for your brand, shot by shot, with AI tools and by hand. The scroll plays it, forwards and backwards.</p>
+            <p class="three-good">Good for jewellery, hotels, property and food: things that have to look real.</p>
+          </article>
+        </div>
+        <table class="three-table">
+          <caption class="sr-only">Live 3D and a film you scroll, side by side</caption>
+          <thead>
+            <tr><th scope="col"><span class="sr-only">Question</span></th><th scope="col">Live 3D</th><th scope="col">A film you scroll</th></tr>
+          </thead>
+          <tbody>
+${row("What people do", "Turn, zoom, walk, choose, play", "Scroll forwards and backwards")}
+${row("How it looks", "Like a model or a small world", "Like a film or a photograph")}
+${row("On a phone", "A lighter copy of the scene", "The same film in a smaller size")}
+${row("What we need from you", "The product, or its 3D files if they exist", "Photos, or only the idea")}
+          </tbody>
+        </table>
+        <p class="three-both">Some websites use both. <a href="${base}work/kaamos.html">KAAMOS</a> starts as a film and ends in a cabin you can walk around.</p>
+      </section>
+
+      <section id="three-built" class="three-built" aria-labelledby="three-built-title">
+        <div class="three-head">
+          <h2 id="three-built-title">Some we built.</h2>
+          <p>Our own projects. The brands are made up, unless a page says otherwise.</p>
+        </div>
+        <ul class="work-grid three-grid">
+${built.map((p) => card(p, base)).join("\n")}
+        </ul>
+        <a class="cta" href="${base}work.html"><span class="label">See all ${PROJECTS.length} projects</span>${arrowChip}</a>
+      </section>
+
+      <section class="three-how" aria-labelledby="three-how-title">
+        <h2 id="three-how-title">How we build one.</h2>
+        <ol>
+          <li><span class="three-no" aria-hidden="true">01</span><h3>The idea</h3><p>What should people do on the page, and what should they remember? We agree on that before anything is drawn.</p></li>
+          <li><span class="three-no" aria-hidden="true">02</span><h3>The look</h3><p>You see still pictures of the main moments first. A picture is quick to change, a finished scene is not.</p></li>
+          <li><span class="three-no" aria-hidden="true">03</span><h3>The 3D</h3><p>We model, light and move the scene, or we make the film. You watch it grow in your own browser.</p></li>
+          <li><span class="three-no" aria-hidden="true">04</span><h3>The website</h3><p>Words, pages, forms, speed and search. We test it on phones and computers before it goes live.</p></li>
+        </ol>
+      </section>
+
+      <section class="faq three-faq" aria-labelledby="three-faq-title">
+        <div class="faq-aside">
+          <h2 id="three-faq-title">Before you ask.</h2>
+          <img class="faq-companion" src="${base}assets/characters/mascot-point.webp?v=2" alt="" width="701" height="900" loading="lazy" decoding="async" />
+        </div>
+        <div class="faq-list">
+${THREE_ASKED.map(([q, a]) => `          <details name="three-faq">
+            <summary>${esc(q)}<span class="faq-icon" aria-hidden="true"></span></summary>
+            <div class="faq-body"><p>${esc(a)}</p></div>
+          </details>`).join("\n")}
+        </div>
+      </section>
+    </main>
+
+    <dialog id="live" class="three-stage" aria-label="Breathe Out, a live 3D world">
+      <button class="close" type="button" aria-label="Close the 3D world">×</button>
+      <div class="three-stage-room"></div>
+    </dialog>
+`;
+  return page({ base, css: "three", current: "", title: "3D website design and development studio | Code Constellation", description: "We design and build 3D websites for brands worldwide: live 3D scenes, products people can turn, and films that play as you scroll. See some we built." }, body);
+}
+
+/* ------------------------------------------------------------------ */
 /* Privacy: say here what the form and the visitor counter really do.   */
 /* ------------------------------------------------------------------ */
 function privacyPage() {
@@ -2342,7 +2468,7 @@ function notFound() {
 }
 
 /* ------------------------------------------------------------------ */
-const seo = makeSeo({ DIST, PROJECTS, TEAM });
+const seo = makeSeo({ DIST, PROJECTS, TEAM, hidden: SHOW_3D_PAGE ? [] : ["3d-websites"] });
 const out = (rel, html) => {
   const file = join(DIST, rel);
   mkdirSync(dirname(file), { recursive: true });
@@ -2352,6 +2478,7 @@ const out = (rel, html) => {
 out("about.html", aboutPage());
 PROJECTS.forEach((p, i) => out(`work/${p.slug}.html`, p.story ? storyPage(p, i) : casePage(p, i)));
 out("privacy.html", privacyPage());
+out("3d-websites.html", threePage());
 out("404.html", notFound());
 out("work.html", workPage());
 
@@ -2481,15 +2608,17 @@ function fillHome(name, part) {
   const a = html.indexOf(start);
   const z = html.indexOf(`<!-- ${name}:end -->`);
   if (a < 0 || z < 0) throw new Error(`${name} markers missing in index.html`);
-  writeFileSync(file, html.slice(0, a + start.length) + "\n" + part + html.slice(z));
+  writeFileSync(file, html.slice(0, a + start.length) + part + html.slice(z));
 }
-fillHome("home-work", homeSky() + "\n\n" + homeReel() + "\n      ");
-fillHome("contact", contactDialog("") + "    ");
+fillHome("home-work", "\n" + homeSky() + "\n\n" + homeReel() + "\n      ");
+fillHome("contact", "\n" + contactDialog("") + "    ");
+fillHome("link-3d-tag", SHOW_3D_PAGE ? '<li><a href="3d-websites.html">3D websites ↗</a></li>' : "");
+fillHome("link-3d-footer", SHOW_3D_PAGE ? '<a class="footer-link" href="3d-websites.html">3D websites</a>' : "");
 console.log("updated index.html: the constellation, the big screen and the contact form");
 
 /* ---------- Search: the tags of the home page, then sitemap.xml, robots.txt and llms.txt ---------- */
 seo.home();
 seo.files();
-if (process.env.VERCEL) seo.cleanLinks(["index.html", "about.html", "work.html", "privacy.html", "404.html", ...PROJECTS.map((p) => `work/${p.slug}.html`)]);
+if (process.env.VERCEL) seo.cleanLinks(["index.html", "about.html", "work.html", "3d-websites.html", "privacy.html", "404.html", ...PROJECTS.map((p) => `work/${p.slug}.html`)]);
 // Only the Vercel project that owns the domain speaks up (the same repository is connected to two).
 if (process.env.VERCEL_ENV === "production" && /codeconstellation\.in$/.test(process.env.VERCEL_PROJECT_PRODUCTION_URL || "")) await seo.announce();

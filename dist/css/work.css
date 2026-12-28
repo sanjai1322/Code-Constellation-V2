@@ -40,6 +40,13 @@
   font-size: clamp(17px, 1.4vw, 21px);
   line-height: 1.4;
 }
+.work-intro a {
+  display: block;
+  width: fit-content;
+  margin-top: 6px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 
 .work-list {
   max-width: 1400px;

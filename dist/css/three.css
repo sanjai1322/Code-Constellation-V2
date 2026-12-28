@@ -1,0 +1,452 @@
+/* Code Constellation: 3D websites. Cards, buttons and the dialog base live in site.css. */
+.three {
+  --wide: 1400px;
+}
+.three > section {
+  max-width: var(--wide);
+  margin: 0 auto;
+  padding-inline: var(--gutter);
+}
+.three h2 {
+  font-size: clamp(40px, 5.6vw, 92px);
+}
+
+/* ---------- First screen ---------- */
+.three-hero {
+  padding-top: calc(var(--header-h) + clamp(28px, 6vh, 72px));
+}
+.three-hero h1 {
+  margin-top: 18px;
+  font-size: clamp(47px, 10.4vw, 172px);
+  line-height: 0.92;
+  letter-spacing: -0.065em;
+}
+.three-hero em {
+  font-style: normal;
+  color: var(--orbit);
+}
+.three-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 24px clamp(24px, 6vw, 96px);
+  margin-top: clamp(26px, 3.4vw, 52px);
+}
+.three-intro p {
+  max-width: 35em;
+  font-size: clamp(18px, 1.5vw, 22px);
+  line-height: 1.42;
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+}
+.three-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 24px;
+}
+.three-jump {
+  min-height: 44px;
+  font-size: 16px;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+
+/* ---------- Films: the still picture first, the film over it once it plays ---------- */
+.story-film video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+.story-film.is-playing video {
+  opacity: 1;
+}
+
+/* ---------- The window that is live ---------- */
+.three-live {
+  padding-top: clamp(32px, 4vw, 60px);
+}
+.three-window {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 2 / 1;
+  border-radius: 28px;
+  background: var(--lavender);
+  color: #fff;
+}
+.three-window > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 42% 50%;
+}
+.three-window::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(76deg, #050a26e0, #050a2694 34%, #050a2600 66%);
+}
+.three-window-copy {
+  position: absolute;
+  z-index: 1;
+  left: clamp(22px, 4vw, 60px);
+  bottom: clamp(22px, 4vw, 56px);
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  max-width: min(27em, calc(100% - 44px));
+}
+.three-window-copy p {
+  font-size: clamp(16px, 1.35vw, 20px);
+  line-height: 1.4;
+}
+.three-window-copy .cta {
+  margin-top: 6px;
+  background: #fff;
+  color: var(--ink);
+}
+.three-note {
+  margin-top: 16px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.three-note a,
+.three-both a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* the 3D world fills the whole screen while it runs */
+.three-stage {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: #0b1631;
+  overflow: hidden;
+}
+.three-stage-room,
+.three-stage iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.three-stage .close {
+  z-index: 2;
+  right: auto;
+  left: 16px; /* the world has its own buttons on the right */
+  box-shadow: 0 6px 24px #03071640;
+}
+
+/* ---------- Two kinds ---------- */
+.three-kinds,
+.three-built,
+.three-how {
+  padding-top: var(--section-y);
+}
+.three-kinds h2,
+.three-how h2 {
+  max-width: 14ch;
+}
+.three-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(32px, 4vw, 56px) clamp(16px, 2.4vw, 36px);
+  margin-top: clamp(32px, 4.4vw, 68px);
+}
+.three-film {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  border-radius: 24px;
+  background: var(--lavender);
+}
+.three-film img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.three-pair h3 {
+  margin: 24px 0 12px;
+  font-size: clamp(28px, 2.7vw, 42px);
+  letter-spacing: -0.045em;
+  color: var(--orbit);
+}
+.three-pair p {
+  max-width: 34em;
+  font-size: clamp(17px, 1.3vw, 19px);
+  line-height: 1.5;
+}
+.three-pair .three-good {
+  margin-top: 10px;
+  color: var(--muted);
+}
+.three-table {
+  width: 100%;
+  margin-top: clamp(36px, 4.4vw, 68px);
+  border-collapse: collapse;
+  font-size: clamp(16px, 1.25vw, 18px);
+  line-height: 1.4;
+}
+.three-table th,
+.three-table td {
+  padding: 18px 24px 18px 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+}
+.three-table thead th {
+  padding-top: 0;
+  border-top: 0;
+  font-weight: 500;
+  color: var(--orbit);
+}
+.three-table tbody th {
+  width: 26%;
+  color: var(--muted);
+}
+.three-table td {
+  width: 37%;
+}
+.three-table tbody tr:last-child > * {
+  border-bottom: 1px solid var(--line);
+}
+.three-both {
+  margin-top: 22px;
+  font-size: clamp(16px, 1.25vw, 18px);
+}
+
+/* ---------- Our own ---------- */
+.three-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 18px clamp(24px, 4vw, 64px);
+}
+.three-head p {
+  max-width: 28em;
+  padding-bottom: 0.5em;
+  font-size: clamp(17px, 1.35vw, 20px);
+  line-height: 1.4;
+}
+.three .three-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  row-gap: clamp(36px, 4vw, 64px);
+  margin-top: clamp(32px, 4.4vw, 68px);
+}
+.three-grid .project-card:nth-child(even) {
+  margin-top: 0;
+}
+.three-grid .project-media {
+  aspect-ratio: 4 / 3;
+}
+.three-built > .cta {
+  margin-top: clamp(36px, 4vw, 60px);
+}
+
+/* ---------- How ---------- */
+.three-how ol {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(28px, 3vw, 44px);
+  margin: clamp(32px, 4.4vw, 68px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.three-how li {
+  padding-top: 20px;
+  border-top: 1px solid var(--ink);
+}
+.three-no {
+  font: 500 12px/1 var(--mono);
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+.three-how h3 {
+  margin: clamp(28px, 4vw, 64px) 0 12px;
+  font-size: clamp(26px, 2.2vw, 34px);
+  letter-spacing: -0.04em;
+}
+.three-how p {
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+/* ---------- Questions (the same list as on the home page) ---------- */
+.three .faq {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.2fr);
+  align-items: start;
+  gap: clamp(32px, 5vw, 90px);
+  padding-block: var(--section-y);
+}
+.faq-aside {
+  position: sticky;
+  top: calc(var(--header-h) + 24px);
+}
+.faq-companion {
+  width: clamp(130px, 13vw, 200px);
+  height: auto;
+  margin-top: 30px;
+}
+.faq-list details {
+  margin-bottom: 10px;
+  border-radius: 20px;
+  background: #fff;
+  overflow: hidden;
+  transition: background 0.3s;
+}
+.faq-list details[open] {
+  background: var(--lavender);
+}
+.faq-list summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  padding: 22px 24px;
+  font-size: clamp(17px, 1.4vw, 21px);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  list-style: none;
+  cursor: pointer;
+}
+.faq-list summary::-webkit-details-marker {
+  display: none;
+}
+.faq-list summary:focus-visible {
+  outline-offset: -3px;
+  border-radius: 20px;
+}
+.faq-icon {
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--ink);
+  transition: transform 0.5s var(--ease-out), background 0.3s;
+}
+.faq-icon::before,
+.faq-icon::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 12px;
+  height: 1.8px;
+  margin: -0.9px 0 0 -6px;
+  background: #fff;
+  border-radius: 2px;
+}
+.faq-icon::after {
+  transform: rotate(90deg);
+}
+details[open] > summary .faq-icon {
+  transform: rotate(135deg);
+  background: var(--electric);
+}
+.faq-body p {
+  max-width: 60ch;
+  padding: 0 24px 24px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+/* ---------- Smaller screens ---------- */
+@media (max-width: 1024px) {
+  .three .three-grid,
+  .three-how ol {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .three-grid .project-card:last-child {
+    display: none; /* nine cards leave a gap in two columns */
+  }
+  .three .faq {
+    grid-template-columns: 1fr;
+  }
+  .faq-aside {
+    position: static;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: end;
+  }
+  .faq-companion {
+    width: clamp(90px, 18vw, 140px);
+    margin-top: 0;
+  }
+}
+@media (max-width: 760px) {
+  .three-intro {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .three-window {
+    aspect-ratio: 4 / 5;
+    border-radius: 20px;
+  }
+  .three-window::after {
+    background: linear-gradient(0deg, #050a26eb, #050a2680 46%, #050a2600 74%);
+  }
+  .three-pair,
+  .three-head,
+  .three .three-grid,
+  .three-how ol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .three-grid .project-card:last-child {
+    display: block;
+  }
+  .three-film {
+    border-radius: 20px;
+  }
+  .three-how h3 {
+    margin-top: 18px;
+  }
+  /* the comparison becomes one card per question */
+  .three-table thead {
+    display: none;
+  }
+  .three-table,
+  .three-table tbody,
+  .three-table tr,
+  .three-table th,
+  .three-table td {
+    display: block;
+  }
+  .three-table tbody th,
+  .three-table td {
+    width: auto;
+    padding: 0;
+    border: 0;
+  }
+  .three-table tr {
+    padding: 20px 0;
+    border-top: 1px solid var(--line);
+  }
+  .three-table tbody tr:last-child > * {
+    border: 0;
+  }
+  .three-table tbody tr:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+  .three-table td {
+    display: grid;
+    grid-template-columns: 8.4em minmax(0, 1fr);
+    gap: 12px;
+    margin-top: 10px;
+  }
+  .three-table td::before {
+    content: attr(data-kind);
+    color: var(--orbit);
+  }
+}

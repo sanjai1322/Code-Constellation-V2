@@ -7,8 +7,9 @@ import { SITE } from "./seo.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DIST = join(HERE, "..", "dist");
-const pages = ["index.html", "work.html", "about.html", "privacy.html", ...readdirSync(join(DIST, "work")).filter((f) => f.endsWith(".html")).sort().map((f) => `work/${f}`)];
+const pages = ["index.html", "work.html", "about.html", "3d-websites.html", "privacy.html", ...readdirSync(join(DIST, "work")).filter((f) => f.endsWith(".html")).sort().map((f) => `work/${f}`)];
 const must = [];
+const unseen = [];
 const note = [];
 const words = (s) => s.replace(/<(script|style|svg)[\s\S]*?<\/\1>/g, " ").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
 const attr = (tag, name) => (new RegExp(`\\s${name}="([^"]*)"`).exec(tag) || [])[1];
@@ -36,7 +37,9 @@ for (const rel of pages) {
     seen[kind].set(value, where);
   }
   if (attr((/<link rel="canonical"[^>]*>/.exec(html) || [""])[0], "href") !== `${SITE}${where}`) bad("canonical address is wrong or missing");
-  if (!sitemap.includes(`<loc>${SITE}${where}</loc>`)) bad("missing in sitemap.xml");
+  const hidden = /<meta name="robots" content="noindex"/.test(html); // online, but not shown yet
+  if (hidden) unseen.push(where);
+  if (sitemap.includes(`<loc>${SITE}${where}</loc>`) === hidden) bad(hidden ? "hidden page stands in sitemap.xml" : "missing in sitemap.xml");
   if (rel.startsWith("work/")) {
     const slug = rel.slice(5, -5);
     if (!new RegExp(`\\n  "?${slug}"?: \\[`).test(list)) bad("no search title and description in tools/seo.mjs");
@@ -94,10 +97,10 @@ for (const rel of pages) {
   if (/(\+91|\b[6-9]\d{4}[ -]?\d{5}\b)/.test(text)) bad("looks like a phone number");
   if (words(main).split(" ").length < 150) note.push(`${where}: only ${words(main).split(" ").length} words`);
 }
-for (const rel of pages) if (rel !== "index.html" && !linked.has(addressOf(rel))) must.push(`${addressOf(rel)}: no other page links to it`);
+for (const rel of pages) if (rel !== "index.html" && !unseen.includes(addressOf(rel)) && !linked.has(addressOf(rel))) must.push(`${addressOf(rel)}: no other page links to it`);
 for (const file of ["robots.txt", "llms.txt", "favicon.ico", "assets/share/home.jpg", "assets/share/icon-512.png"]) if (!existsSync(join(DIST, file))) must.push(`missing file: ${file}`);
 
-console.log(`${pages.length} pages checked`);
+console.log(`${pages.length} pages checked${unseen.length ? `, online but hidden from search: ${unseen.join(", ")}` : ""}`);
 console.log(must.length ? `Fix these ${must.length}:\n  ${must.join("\n  ")}` : "Nothing to fix.");
 if (note.length) console.log(`Worth a look:\n  ${note.join("\n  ")}`);
 process.exitCode = must.length ? 1 : 0;
