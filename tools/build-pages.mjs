@@ -2040,6 +2040,7 @@ function workPage() {
       </section>
 
       <section class="work-list" aria-label="All projects">
+        <h2 class="sr-only">All projects</h2>
         <div class="work-filters" role="group" aria-label="Filter projects">
 ${filters.map(([key, label, c], i) => `          <button class="filter-chip" type="button" data-filter="${key}" aria-pressed="${i === 0}">${esc(label)} <span>${String(c).padStart(2, "0")}</span></button>`).join("\n")}
         </div>
