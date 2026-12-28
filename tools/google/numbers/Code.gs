@@ -38,7 +38,7 @@ function reach() {
     .map((r) => {
       const date = r.keys[0];
       const top = words.filter((w) => w.keys[0] === date).sort((a, b) => b.impressions - a.impressions).slice(0, 5).map((w) => w.keys[1] + " (" + w.impressions + ")").join(", ");
-      return [date, r.clicks, r.impressions, Math.round(r.position * 10) / 10, top];
+      return [date, r.clicks, r.impressions, r.impressions ? Math.round(r.position * 10) / 10 : "", top];
     })
     .sort((a, b) => (a[0] < b[0] ? -1 : 1));
 }
@@ -49,12 +49,17 @@ function pagesInGoogle() {
   let inside = 0;
   let home = "not yet";
   const missing = [];
-  pages.forEach((url) => {
-    const s = google("https://searchconsole.googleapis.com/v1/urlInspection/index:inspect", { inspectionUrl: url, siteUrl: PROPERTY }).inspectionResult.indexStatusResult;
-    if (s.verdict === "PASS") inside++;
-    else missing.push(url.replace(SITE, "") || "/");
-    if (url === SITE + "/" && s.lastCrawlTime) home = nice(Utilities.formatDate(new Date(s.lastCrawlTime), ZONE, "yyyy-MM-dd"));
-  });
+  // Ten pages at a time: one by one it takes minutes.
+  for (let i = 0; i < pages.length; i += 10) {
+    const some = pages.slice(i, i + 10);
+    UrlFetchApp.fetchAll(some.map((url) => request("https://searchconsole.googleapis.com/v1/urlInspection/index:inspect", { inspectionUrl: url, siteUrl: PROPERTY }))).forEach((answer, n) => {
+      const url = some[n];
+      const s = read(answer).inspectionResult.indexStatusResult;
+      if (s.verdict === "PASS") inside++;
+      else missing.push(url.replace(SITE, "") || "/");
+      if (url === SITE + "/" && s.lastCrawlTime) home = nice(Utilities.formatDate(new Date(s.lastCrawlTime), ZONE, "yyyy-MM-dd"));
+    });
+  }
   const more = missing.length > 5 ? " and " + (missing.length - 5) + " more" : "";
   return inside + " of " + pages.length + " pages. Google last read Home: " + home + "." + (missing.length ? " Not in yet: " + missing.slice(0, 5).join(", ") + more : "");
 }
@@ -64,9 +69,14 @@ function ask(body) {
   return google("https://www.googleapis.com/webmasters/v3/sites/" + encodeURIComponent(PROPERTY) + "/searchAnalytics/query", body).rows || [];
 }
 function google(url, body) {
-  const r = UrlFetchApp.fetch(url, { method: "post", contentType: "application/json", payload: JSON.stringify(body), headers: { Authorization: "Bearer " + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
-  if (r.getResponseCode() !== 200) throw new Error("Google answered " + r.getResponseCode() + ": " + r.getContentText().slice(0, 200));
-  return JSON.parse(r.getContentText());
+  return read(UrlFetchApp.fetchAll([request(url, body)])[0]);
+}
+function request(url, body) {
+  return { url: url, method: "post", contentType: "application/json", payload: JSON.stringify(body), headers: { Authorization: "Bearer " + ScriptApp.getOAuthToken() }, muteHttpExceptions: true };
+}
+function read(answer) {
+  if (answer.getResponseCode() !== 200) throw new Error("Google answered " + answer.getResponseCode() + ": " + answer.getContentText().slice(0, 200));
+  return JSON.parse(answer.getContentText());
 }
 function day(n) {
   return Utilities.formatDate(new Date(Date.now() + n * 864e5), ZONE, "yyyy-MM-dd");
