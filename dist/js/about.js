@@ -55,22 +55,30 @@
 
   /* Mission and vision: words light up as they cross the viewport */
   $$(".mission-copy").forEach((el) => {
+    // The plain sentence stays for screen readers and AI agents; the words that light up are for the eyes.
     const text = el.textContent.trim();
-    el.setAttribute("aria-label", text);
-    el.replaceChildren(
+    const read = document.createElement("span");
+    read.className = "sr-only";
+    read.textContent = text;
+    const show = document.createElement("span");
+    show.setAttribute("aria-hidden", "true");
+    show.append(
       ...text.split(/\s+/).flatMap((w, i) => {
         const s = document.createElement("span");
         s.className = "word";
-        s.setAttribute("aria-hidden", "true");
         s.textContent = w;
         return i ? [document.createTextNode(" "), s] : [s];
       }),
     );
-    gsap.fromTo(
-      $$(".word", el),
+    el.replaceChildren(read, show);
+    const words = $$(".word", el);
+    const light = gsap.fromTo(
+      words,
       { opacity: 0.16 },
-      { opacity: 1, stagger: 0.05, ease: "none", scrollTrigger: { trigger: el, start: "top 82%", end: "bottom 50%", scrub: true } },
+      { opacity: 1, stagger: 0.05, ease: "none", immediateRender: false, scrollTrigger: { trigger: el, start: "top 82%", end: "bottom 50%", scrub: true } },
     );
+    // They turn pale just before they come into view, so a still picture of the page stays readable.
+    ScrollTrigger.create({ trigger: el, start: "top 108%", once: true, onEnter: () => light.scrollTrigger.progress < 0.001 && gsap.set(words, { opacity: 0.16 }) });
   });
 
   /* Story rows: presenter steps in from the side they present from */

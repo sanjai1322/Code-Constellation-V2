@@ -1881,7 +1881,7 @@ details[open] > summary .faq-icon {
   display: block;
   font: 500 12px / 1 var(--mono);
   letter-spacing: 0.1em;
-  color: var(--electric);
+  color: var(--orbit);
 }
 .value-title {
   display: block;

@@ -740,7 +740,7 @@ dialog .close:hover {
 }
 .kind-lab {
   background: var(--nebula);
-  color: #fff;
+  color: var(--ink);
 }
 
 /* ---------- Project cards (home fallback list and Work page) ---------- */
@@ -973,7 +973,7 @@ dialog .close:hover {
 }
 .annot-line span {
   margin-right: 10px;
-  color: var(--electric);
+  color: var(--orbit);
 }
 
 /* Image placeholder slot: swap .slot-frame for an <img> when the approved image exists. */

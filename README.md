@@ -39,9 +39,15 @@ Everything lives in `tools/seo.mjs`: the title and description Google shows for 
 
 - New project: add one line for it in `PROJECT` at the top of `tools/seo.mjs`, and a 1200 x 630 picture at `dist/assets/share/<slug>.jpg`. The build prints a reminder if the line is missing.
 - Questions on the home page: edit them in `dist/index.html`. The structured data and `llms.txt` follow by themselves.
-- After changing words or pictures, set `UPDATED` in `tools/seo.mjs` to the day of the change.
+- Dates look after themselves: `tools/page-dates.json` remembers a fingerprint of the words and pictures of every page, and a page gets a new date only when those change. Commit that file with your change.
+- File versions look after themselves: on Vercel the build adds a fingerprint (`?v=...`) to every script, style and picture. Browsers keep them for a year and still see a change at once.
 - Phone pictures: `<name>-m.webp` next to `<name>.webp` in `dist/assets/work/` is the copy phones load.
 - On Vercel the build also turns `/work.html` links into `/work`, so nothing goes through a redirect.
+- Addresses never show a `#`. `/services` and `/contact` are the home page opened at that place: `rewrites` in `vercel.json`, `PLACES` in `dist/js/site.js`.
+
+## The opening of the home page
+
+The loading screen is at the top of `dist/index.html` (markup and logic) and in `dist/css/home.css` (`.opening`). It waits for the letters, the hero pictures and the scripts, never longer than 6.5 seconds, and only shows on a fresh visit or a reload. What is further down the page loads later on purpose: pictures with `data-later` and `data-poster`, the flight (`.sky.is-near`), and the `later()` jobs in `dist/js/home.js`. Keep the hero pictures in both formats (`.avif` and `.webp`).
 
 ## Structure
 

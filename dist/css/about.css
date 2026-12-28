@@ -171,7 +171,7 @@
 }
 .story-num {
   margin-right: 8px;
-  color: var(--electric);
+  color: var(--orbit);
 }
 .story-text h2 {
   max-width: 16ch;
@@ -228,7 +228,7 @@
 }
 .value-card:nth-child(5) {
   --i: 4;
-  background: var(--electric);
+  background: #2b67fb; /* electric, a touch deeper: white words stay readable */
   color: #fff;
 }
 .value-num {

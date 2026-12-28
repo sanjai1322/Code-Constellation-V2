@@ -183,7 +183,7 @@
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.14em;
-  color: var(--electric);
+  color: var(--orbit);
 }
 .awaiting {
   display: flex;
