@@ -97,9 +97,84 @@
   display: none;
 }
 
+/* the last card: an empty planet for the next client. As tall as the pictures next to it. */
+.work-yours {
+  --span: var(--in3);
+  --gap-x: clamp(16px, 2.4vw, 36px);
+  display: none;
+  grid-column: span var(--span);
+}
+@media (min-width: 1025px) {
+  .work-yours.fill-3 {
+    display: block;
+  }
+}
+.work-yours[hidden] {
+  display: none !important;
+}
+.yours-sky {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius);
+  color: #fff;
+  background: #040819 url("../assets/home/nebula.webp") 70% 40% / cover;
+}
+.yours-sky::before {
+  content: "";
+  display: block;
+  padding-top: calc((100% - (var(--span) - 1) * var(--gap-x)) / var(--span) * 0.75);
+}
+.yours-planet {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 128%;
+  max-width: none;
+  height: auto;
+  transform: translate(-50%, 62%);
+}
+.yours-guide {
+  position: absolute;
+  right: 7%;
+  bottom: 8%;
+  width: auto;
+  height: 60%;
+  max-width: none;
+  transform-origin: 50% 100%;
+  transition: transform 0.6s var(--ease-out);
+}
+.yours-sky:hover .yours-guide {
+  transform: translateY(-3%) rotate(-3deg);
+}
+.yours-copy {
+  position: absolute;
+  left: clamp(22px, 2.6vw, 44px);
+  top: clamp(22px, 2.6vw, 44px);
+  display: grid;
+  justify-items: start;
+  gap: clamp(16px, 1.7vw, 26px);
+}
+.yours-copy h3 {
+  font-size: clamp(30px, 3.5vw, 58px);
+  line-height: 1;
+}
+.yours-copy .cta {
+  background: #fff;
+  color: var(--ink);
+}
+.yours-copy .cta:hover {
+  background: var(--lavender);
+}
+
 @media (max-width: 1024px) {
   .work-index {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .work-yours {
+    --span: var(--in2);
+  }
+  .work-yours.fill-2 {
+    display: block;
   }
 }
 @media (max-width: 700px) {
@@ -108,5 +183,8 @@
   }
   .work-index {
     grid-template-columns: 1fr;
+  }
+  .work-yours.fill-2 {
+    display: none;
   }
 }

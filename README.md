@@ -33,6 +33,16 @@ Pause, reduced-motion, offscreen and background-tab controls apply to every laye
 The older combined trio assets are retained as a fallback archive and are no
 longer loaded by the 404 page. Run `node tools/build-pages.mjs` after page edits.
 
+## Search, AI search and share previews
+
+Everything lives in `tools/seo.mjs`: the title and description Google shows for each page, the share card, the structured data, `sitemap.xml`, `robots.txt` and `llms.txt`. `node tools/build-pages.mjs` writes it all.
+
+- New project: add one line for it in `PROJECT` at the top of `tools/seo.mjs`, and a 1200 x 630 picture at `dist/assets/share/<slug>.jpg`. The build prints a reminder if the line is missing.
+- Questions on the home page: edit them in `dist/index.html`. The structured data and `llms.txt` follow by themselves.
+- After changing words or pictures, set `UPDATED` in `tools/seo.mjs` to the day of the change.
+- Phone pictures: `<name>-m.webp` next to `<name>.webp` in `dist/assets/work/` is the copy phones load.
+- On Vercel the build also turns `/work.html` links into `/work`, so nothing goes through a redirect.
+
 ## Structure
 
 | Path | Purpose |
@@ -46,7 +56,7 @@ longer loaded by the 404 page. Run `node tools/build-pages.mjs` after page edits
 | `dist/js/home.js` | Hero, ribbon, pinned intro, marquee, project cards, services journey + clips, card deck, FAQ |
 | `dist/js/about.js`, `case.js`, `work.js`, `sound.js` | About motion, case-study motion, Work-page filters, opt-in ambience |
 | `dist/js/liquid-carousel.js` | Liquid-glass Selected Work carousel (Three.js module), loaded on demand by `home.js` |
-| `dist/js/sound.js` | Synthesized sound kit (all pages); see "Sound" |
+| `dist/js/sound.js` | Sound engine (all pages); see "Sound" |
 
 Each animated element has exactly one controller; the ownership list is at the top of `js/home.js`.
 
@@ -89,7 +99,7 @@ The card keeps its 4:5 frame (`object-fit: cover`). Only names and roles are sho
 
 ## Sound
 
-`js/sound.js` synthesizes every sound with the Web Audio API — no audio files. Off by default; once turned on it stays on for the session across pages and resumes on the next tap or key. One palette (D major pentatonic, soft sine/FM bells, a shared reverb and a limiter): hover ticks (mouse only), tap plucks, a whoosh on page transitions, a glass note per carousel project, an arpeggio of rising notes as the services line reaches each star, a card flick, FAQ open/close, dialog, copy and filter sounds, the mascot's "Hi!" chirp, and an ambient pad with occasional twinkles. On iOS it uses the "ambient" audio session (respects the silent switch, mixes with the visitor's music). Add `?sfx-debug` to log sound errors.
+`js/sound.js` plays real recordings, mixed as one piece in D major: `assets/sound/day.mp3` (felt piano, plucked cellos, strings, harp) and `night.mp3` (the same bars with a quiet organ, for the flight through the stars) as seamless loops, and `kit.mp3`, all small sounds in one file (our own clicks, pops and whooshes, harp, vibraphone). Off by default; nothing is downloaded before a visitor turns it on. Once on, it stays on for the session and the music goes on where it was on the next page. Hover and tap sounds, a note for each website that passes in the flight and for each stop on the services line, a card flick, and the music moves "to the next room" behind the contact window. Instruments: Versilian Community Sample Library and VSCO 2 Community Edition (CC0). Add `?sfx-debug` to log sound errors.
 
 ## Motion control
 
@@ -105,7 +115,7 @@ Everything animates by default. One "Pause motion" button in the corner dock (ev
 ## Content notes
 
 - Poppio and Vespera are concepts; their briefs and deliverables are marked "awaiting content".
-- Tesla Roadster and Ferrari F1 are clearly labelled unofficial concepts with no affiliation.
+- Tesla Roadster is clearly labelled as unofficial, with no affiliation.
 - Sanjai creative portfolio is a lab project built around an interactive 3D head; its technology stack is marked "awaiting documentation".
 - Team: Sanjai — Founder & CEO; Subhiksha — COO & Automation Engineer; Sandeep — Lead Editor. Portraits are placeholders until supplied.
 - The contact form opens an email draft; nothing is sent or stored.

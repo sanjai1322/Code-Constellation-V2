@@ -1,6 +1,29 @@
 /* Code Constellation — case-study page motion. */
 (() => {
   const CC = window.CC || { reduced: true, onReveal: (fn) => fn() };
+
+  // Story film: loads when it comes near, plays only while it is on screen and stops with "Pause motion".
+  // With reduced motion, or when saving data, it waits behind its own play button instead.
+  document.querySelectorAll(".story-film video").forEach((video) => {
+    const box = video.parentElement;
+    const byHand = () => {
+      video.poster = box.querySelector("img").src;
+      video.controls = true;
+      box.classList.add("is-playing");
+    };
+    if (CC.reduced || navigator.connection?.saveData || !("IntersectionObserver" in window)) return byHand();
+    let near = false;
+    const sync = () => {
+      if (!near || CC.motion.paused) return video.pause();
+      video.play().then(() => box.classList.add("is-playing")).catch((e) => e.name === "NotAllowedError" && byHand());
+    };
+    new IntersectionObserver(([entry]) => {
+      near = entry.isIntersecting;
+      sync();
+    }, { rootMargin: "160px 0px" }).observe(box);
+    CC.motion.on(sync);
+  });
+
   if (CC.reduced) return;
   gsap.config({ nullTargetWarn: false }); // the 404 page shares this script without a cover or meta
 
@@ -56,5 +79,14 @@
       ease: "power3.out",
       scrollTrigger: { trigger: el, start: "top 88%", once: true },
     }),
+  );
+  // Story pages: each image opens from a soft inset while it settles in scale.
+  gsap.utils.toArray(".story-media").forEach((el) => {
+    const st = { trigger: el, start: "top 92%", once: true };
+    gsap.fromTo(el, { clipPath: "inset(6% 5% round 40px)" }, { clipPath: "inset(0% 0% round 28px)", duration: 1.2, ease: "expo.out", clearProps: "clipPath", scrollTrigger: st });
+    gsap.fromTo(el.querySelector("img"), { scale: 1.12 }, { scale: 1, duration: 1.5, ease: "expo.out", scrollTrigger: st });
+  });
+  gsap.utils.toArray(".story-facts, .story-text > *, .story-note").forEach((el) =>
+    gsap.from(el, { y: 40, opacity: 0, duration: 1, ease: "power3.out", scrollTrigger: { trigger: el, start: "top 90%", once: true } }),
   );
 })();

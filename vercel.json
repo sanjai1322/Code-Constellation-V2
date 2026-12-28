@@ -4,5 +4,55 @@
   "installCommand": "",
   "buildCommand": "node tools/build-pages.mjs",
   "outputDirectory": "dist",
-  "cleanUrls": true
+  "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/ai-film",
+      "destination": "/work",
+      "permanent": true
+    },
+    {
+      "source": "/logo.png",
+      "destination": "/assets/share/icon-512.png",
+      "permanent": true
+    }
+  ],
+  "headers": [
+    {
+      "source": "/assets/:font(.*\\.(?:ttf|woff2))",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/assets/:lib(gsap\\.min\\.js|ScrollTrigger\\.min\\.js|lenis\\.min\\.js)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/assets/vendor/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/play/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    }
+  ]
 }

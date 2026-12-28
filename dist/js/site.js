@@ -278,6 +278,15 @@
     CC.sfx("open");
     dialog.showModal();
     CC.lenis?.stop();
+    // The card lands, the Companion pops up to say hello, the form settles in line by line.
+    if (hasGsap && !CC.reduced) {
+      const mascot = dialog.querySelector(".dialog-mascot");
+      const items = dialog.querySelectorAll(":scope > .eyebrow, :scope > h2, :scope > p, .contact-form > *, .direct-email");
+      const tl = gsap.timeline()
+        .fromTo(dialog, { y: 28, scale: 0.96, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: 0.5, ease: "power3.out", clearProps: "transform,opacity" });
+      if (items.length) tl.fromTo(items, { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power3.out", stagger: 0.045, clearProps: "transform,opacity" }, 0.12);
+      if (mascot) tl.fromTo(mascot, { scale: 0.3, rotation: -18, yPercent: 30, opacity: 0 }, { scale: 1, rotation: 0, yPercent: 0, opacity: 1, duration: 0.8, ease: "back.out(2.2)", clearProps: "transform,opacity" }, 0.22);
+    }
   };
   document.querySelectorAll("[data-contact]").forEach((btn) => btn.addEventListener("click", () => contact && openDialog(contact)));
   document.querySelectorAll("dialog").forEach((dialog) => {
@@ -337,62 +346,77 @@
     });
     CC.cursor = cursor;
 
-    /* Magnetic call-to-action buttons */
-    document.querySelectorAll(".cta").forEach((btn) => {
+    /* Call-to-action buttons: magnetic pull, a colour fill that blooms from
+       where the pointer enters and drains back out where it leaves, a label
+       that leans a little further than the button, and a soft press. */
+    document.querySelectorAll(".cta, .hero-primary, .hero-contact").forEach((btn) => {
+      if (btn.closest(".footer-cta")) return;
+      btn.classList.add("has-fill");
+      const fill = document.createElement("span");
+      fill.className = "cta-fill";
+      fill.setAttribute("aria-hidden", "true");
+      btn.prepend(fill);
+      gsap.set(fill, { xPercent: -50, yPercent: -50, scale: 0 });
+      const label = btn.querySelector(".label");
       const xb = gsap.quickTo(btn, "x", { duration: 0.4, ease: "power3" });
       const yb = gsap.quickTo(btn, "y", { duration: 0.4, ease: "power3" });
+      const xl = label && gsap.quickTo(label, "x", { duration: 0.4, ease: "power3" });
+      let settle = null;
+      const place = (e) => {
+        const r = btn.getBoundingClientRect();
+        const size = Math.hypot(r.width, r.height) * 2.1;
+        gsap.set(fill, { width: size, height: size, left: e.clientX - r.left, top: e.clientY - r.top });
+      };
+      btn.addEventListener("pointerenter", (e) => {
+        settle?.kill();
+        place(e);
+        gsap.to(fill, { scale: 1, duration: 0.55, ease: "power3.out", overwrite: "auto" });
+      });
       btn.addEventListener("pointermove", (e) => {
         const r = btn.getBoundingClientRect();
-        xb((e.clientX - r.left - r.width / 2) * 0.22);
-        yb((e.clientY - r.top - r.height / 2) * 0.3);
+        const dx = e.clientX - r.left - r.width / 2;
+        const dy = e.clientY - r.top - r.height / 2;
+        xb(dx * 0.22);
+        yb(dy * 0.3);
+        xl?.(dx * 0.08);
       });
-      btn.addEventListener("pointerleave", () => gsap.to(btn, { x: 0, y: 0, duration: 0.8, ease: "elastic.out(1, 0.4)" }));
+      btn.addEventListener("pointerdown", () => gsap.to(btn, { scale: 0.95, duration: 0.15, ease: "power2.out", overwrite: "auto" }));
+      btn.addEventListener("pointerup", () => gsap.to(btn, { scale: 1, duration: 0.7, ease: "elastic.out(1, 0.4)", overwrite: "auto" }));
+      btn.addEventListener("pointerleave", (e) => {
+        if (gsap.getProperty(fill, "scale") > 0.85) place(e);
+        gsap.to(fill, { scale: 0, duration: 0.45, ease: "power3.in", overwrite: "auto" });
+        settle = gsap.to(btn, { x: 0, y: 0, scale: 1, duration: 0.8, ease: "elastic.out(1, 0.4)", clearProps: "transform" });
+        if (label) gsap.to(label, { x: 0, duration: 0.8, ease: "elastic.out(1, 0.4)" });
+      });
     });
-  }
 
-  /* ---------- Project cards: blob wipe on hover (fine pointers only) ----------
-     A blob in the project colour grows from the corner the pointer entered,
-     then a detail crop of the cover follows it. Leaving reverses the order. */
-  if (finePointer && !CC.reduced) {
-    const blobPath = (t, corner, phase) => {
-      if (t <= 0.002) return "polygon(0 0, 0 0, 0 0)";
-      if (t >= 0.998) return "inset(0)";
-      const [cx, cy] = corner;
-      const sx = cx ? -1 : 1;
-      const sy = cy ? -1 : 1;
-      const R = t * 1.65;
-      const pts = [`${cx * 100}% ${cy * 100}%`];
-      for (let i = 0; i <= 24; i++) {
-        const th = (i / 24) * (Math.PI / 2);
-        const r = R * (1 + 0.1 * Math.sin(th * 4 + phase + t * 2.4) * (1 - t));
-        pts.push(`${((cx + sx * Math.cos(th) * r) * 100).toFixed(2)}% ${((cy + sy * Math.sin(th) * r) * 100).toFixed(2)}%`);
-      }
-      return `polygon(${pts.join(",")})`;
-    };
-    document.querySelectorAll(".project-card").forEach((card) => {
-      const media = card.querySelector(".project-media");
-      const fill = card.querySelector(".blob-fill");
-      const detail = card.querySelector(".blob-detail");
-      if (!media || !fill || !detail) return;
-      const st = { a: 0, b: 0, corner: [0, 1], phase: Math.random() * 6.28 };
-      const paint = () => {
-        fill.style.clipPath = blobPath(st.a, st.corner, st.phase);
-        detail.style.clipPath = blobPath(st.b, st.corner, st.phase + 1.4);
-      };
-      const link = card.querySelector("a");
-      link.addEventListener("pointerenter", (e) => {
-        if (e.pointerType !== "mouse") return;
-        const r = media.getBoundingClientRect();
-        if (st.a < 0.05) st.corner = [(e.clientX - r.left) / r.width < 0.5 ? 0 : 1, (e.clientY - r.top) / r.height < 0.5 ? 0 : 1];
-        gsap.killTweensOf(st);
-        gsap.to(st, { a: 1, duration: 0.65, ease: "power2.inOut", onUpdate: paint });
-        gsap.to(st, { b: 1, duration: 0.75, delay: 0.14, ease: "power3.inOut", onUpdate: paint });
+    /* Small links: letters hop and tilt one after another on hover. */
+    document.querySelectorAll(".footer-link, .home-header nav > a, .direct-email, .footer-bottom .brand span").forEach((el) => {
+      if (el.children.length) return;
+      const text = el.textContent;
+      if (!text.trim() || text.length > 60) return;
+      const host = el.closest("a, button") || el;
+      if (!host.hasAttribute("aria-label")) host.setAttribute("aria-label", text.trim());
+      const chars = [...text].map((ch) => {
+        const span = document.createElement("span");
+        span.className = "hop";
+        span.setAttribute("aria-hidden", "true");
+        span.textContent = ch === " " ? "\u00a0" : ch;
+        return span;
       });
-      link.addEventListener("pointerleave", (e) => {
-        if (e.pointerType !== "mouse") return;
-        gsap.killTweensOf(st);
-        gsap.to(st, { b: 0, duration: 0.45, ease: "power2.inOut", onUpdate: paint });
-        gsap.to(st, { a: 0, duration: 0.55, delay: 0.08, ease: "power2.inOut", onUpdate: paint });
+      el.replaceChildren(...chars);
+      host.addEventListener("pointerenter", () => {
+        gsap.killTweensOf(chars);
+        gsap.timeline()
+          .to(chars, {
+            y: "-0.28em",
+            rotation: () => gsap.utils.random(-14, 14),
+            scale: 1.12,
+            duration: 0.18,
+            ease: "power2.out",
+            stagger: 0.018,
+          })
+          .to(chars, { y: 0, rotation: 0, scale: 1, duration: 0.6, ease: "elastic.out(1, 0.45)", stagger: 0.018 }, 0.16);
       });
     });
   }
@@ -419,6 +443,24 @@
         scrollTrigger: { trigger: footer, start: "top 80%", once: true },
       });
       const mark = footer.querySelector(".footer-wordmark");
+      // The big wordmark squashes with scroll speed as you land on the bottom,
+      // then springs back like jelly once the page comes to rest.
+      if (mark && window.ScrollTrigger) {
+        gsap.set(mark, { transformOrigin: "50% 100%" });
+        let settle = 0;
+        ScrollTrigger.create({
+          trigger: mark,
+          start: "top bottom",
+          end: "bottom bottom",
+          onUpdate: (self) => {
+            const v = self.getVelocity();
+            const squash = gsap.utils.clamp(0.8, 1.06, 1 - v / 14000);
+            gsap.to(mark, { scaleY: squash, duration: 0.25, ease: "power2.out", overwrite: "auto" });
+            clearTimeout(settle);
+            settle = setTimeout(() => gsap.to(mark, { scaleY: 1, duration: 1.3, ease: "elastic.out(1, 0.28)", overwrite: "auto" }), 110);
+          },
+        });
+      }
       if (mark) {
         const text = mark.textContent;
         mark.replaceChildren(

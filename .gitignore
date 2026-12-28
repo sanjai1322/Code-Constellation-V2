@@ -1,0 +1,8 @@
+# Working folders on the studio PC. Never part of the website.
+_reel_work/
+_backup_before_claude_hero/
+_to_delete/
+dist/assets/_old_covers/
+run-site-log.txt
+.openai/
+.vercel/

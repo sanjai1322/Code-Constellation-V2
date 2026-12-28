@@ -1,0 +1,113 @@
+# Code Constellation
+
+> Code Constellation is a creative technology studio in Tamil Nadu, India, working worldwide. One team designs, builds and grows brands: brand identity, websites, 3D and motion, AI automation, CRM and search.
+
+- Name: Code Constellation
+- Type: creative technology studio
+- Tagline: From idea to orbit.
+- Founder and CEO: Sanjai K
+- Based in: Tamil Nadu, India. Clients: worldwide.
+- Pillars: Build. Brand. Grow.
+- How work starts: one focused project, then a monthly retainer if it helps.
+- Contact: codeconstellation.business@gmail.com
+- The projects listed here are self-initiated or lab work, and the brands in them are made up unless a page says otherwise.
+
+## Pages
+
+- [Home](https://codeconstellation.in/): the studio, its services and common questions
+- [Work](https://codeconstellation.in/work): all 28 projects
+- [About](https://codeconstellation.in/about): mission, values, how we work and the team
+
+## Services
+
+- Brand strategy: We find the idea, the angle and the reasons people should care. (brand strategy, pitch decks)
+- Brand identity: A distinctive look, voice and personality that feel unmistakably yours. (visual identity, logo design, brand guidelines)
+- Websites and products: Websites, ecommerce and SaaS products, designed and engineered to feel clear and work smoothly. (web design, web development, ecommerce, SaaS products)
+- AI and automation: Useful AI agents, practical integrations and connected workflows that take repetitive tasks off your plate. (AI agents, workflow automation)
+- 3D and motion: Dimensional product visuals, motion design and AI films that bring your brand story to life. (3D visuals, motion design, AI films)
+- CRM and operations: Customer journeys, revenue operations and the systems that keep your business moving. (CRM systems, revenue operations)
+- Growth and search: SEO, AI search, analytics and optimization. Understand what works, then make it work harder. (SEO, AI search, analytics)
+
+## Websites and brands
+
+- [AURELLE](https://codeconstellation.in/work/aurelle): Jewellery website design for a diamond ring. One film runs from raw gold to the finished ring on a hand, and your scroll plays it. Live: https://aurelle-rings.vercel.app/
+- [Under Construction](https://codeconstellation.in/work/under-construction): A 3D fashion website for a work jacket, built like a house by 41 tiny builders. Scroll through 31 days on site and do seven of the jobs yourself. Live: https://under-construction-jacket.vercel.app/
+- [Poppio](https://codeconstellation.in/work/poppio): Brand identity, packaging and 3D website design for a tropical prebiotic soda, made from scratch: name, logo, four flavours and their can labels. Live: https://poppio.vercel.app/
+- [Seven Deserts](https://codeconstellation.in/work/seven-deserts): A 3D website for a spice brand, told as seven deserts. Each one is a spoon of ground spice, big enough to fly through and draw in. Live: https://seven-deserts-spice.vercel.app/
+- [NEIGE](https://codeconstellation.in/work/neige): Hotel website design for an alpine resort inside a snow globe. Go through the glass, walk into the resort and end up back at the same window. Live: https://neige-chalet.vercel.app/
+- [Somebody Lives Here](https://codeconstellation.in/work/somebody-lives-here): A 3D real estate website where a house is lowered onto its plot with the people still inside. Your scroll drives the crane. Too fast, and the soup spills. Live: https://somebody-lives-here.vercel.app/
+- [The Morning Of](https://codeconstellation.in/work/the-morning-of): A 3D jewellery website. Choose a date and a place, and it works out the real sunrise of that morning and sets it under a diamond. Live: https://the-morning-of.vercel.app/
+- [SOLENNE](https://codeconstellation.in/work/solenne): Yacht charter website design that starts under the water. Scroll up through the light, along the hull, over the deck and out to the bow. Live: https://solenne-yacht.vercel.app/
+- [Pull the Thread](https://codeconstellation.in/work/pull-the-thread): A 3D website for a wool brand. One red thread becomes booties, a dinosaur, mittens, a scarf, a sweater and a blanket while you pull it. Live: https://pull-the-thread-wool.vercel.app/
+- [AERIS](https://codeconstellation.in/work/aeris): Real estate website design for a tower on its own island. The camera comes in from the sea, goes through one home and out to a pool 160 metres up. Live: https://aeris-island.vercel.app/
+- [Tesla Roadster](https://codeconstellation.in/work/tesla-roadster): An unofficial product page for the Tesla Roadster, built around a real-time 3D model visitors can open, rotate and scan in X-ray. Live: https://tesla-roadstar.vercel.app/
+- [KESAR](https://codeconstellation.in/work/kesar): Food brand website design for Kashmiri saffron. One film shows why it costs what it does, from a field at dawn to two grams sealed in crystal. Live: https://kesar-saffron.vercel.app/
+- [SIDERA](https://codeconstellation.in/work/sidera): Luxury watch website design. The dial is cut from a meteorite, so the site starts with the fall and ends on a wrist at golden hour. Live: https://sidera-watches.vercel.app/
+- [ATTAR](https://codeconstellation.in/work/attar): Perfume website design, told through what goes into the bottle: petals, a copper still, one drop, and three bottles at the end. Live: https://attar-perfume.vercel.app/
+- [KAAMOS](https://codeconstellation.in/work/kaamos): A website for a glass cabin under the northern lights. The first half is a film you scroll through, the second is a live 3D cabin you can walk around. Live: https://kaamos-cabin.vercel.app/
+- [PEARL POP](https://codeconstellation.in/work/pearl-pop): A bubble tea brand and ordering website where the order form is the drink. Tap the bowls, watch the cup fill up, then seal it and send it. Live: https://pearl-pop.vercel.app/
+- [AERIE](https://codeconstellation.in/work/aerie): Luxury real estate website design for one penthouse, 412 metres up. Start on wet stone at dusk and climb 88 floors, until the clouds are below you. Live: https://aerie-penthouse.vercel.app/
+- [ARCA](https://codeconstellation.in/work/arca): Hotel website design for a canyon hotel that is not built yet. One scroll goes from bare dirt on day 1 to five lit suites on day 365. Live: https://arca-canyon.vercel.app/
+- [Vespera](https://codeconstellation.in/work/vespera): Brand identity and real estate website design for nine terraced villas on Chennai's coast, made to sell the place before anyone visits. Live: https://vespara-sales.vercel.app/
+- [CASCADA](https://codeconstellation.in/work/cascada): Hospitality website design for a small house beside a waterfall. Scroll through a year of building and watch one raw room become a suite. Live: https://cascada-house.vercel.app/
+
+## Lab: AI automation, 3D and experiments
+
+- [Commit City](https://codeconstellation.in/work/commit-city): A 3D web app that turns a GitHub profile into a living city. Every repository is a building, and the busier the code, the busier the streets. Live: https://commitcityapp.vercel.app/
+- [Catalogue concierge](https://codeconstellation.in/work/catalogue-concierge): An AI sales assistant for jewellery shops. It answers questions with product cards, and the prices are worked out by code, not guessed.
+- [Instant lead reply](https://codeconstellation.in/work/instant-lead-reply): AI automation that reads every clinic enquiry, replies in the lead's own language and tells the team who to call first. Built with n8n and a simple CRM.
+- [Audit to proposal](https://codeconstellation.in/work/audit-to-proposal): An AI tool that reads a homepage and returns a one-page website audit, with a quote from the page behind every point it makes.
+- [Enquiry to site visit](https://codeconstellation.in/work/enquiry-to-site-visit): An AI sales assistant for real estate. It answers property enquiries with residences that fit the budget and books the site visit.
+- [Pixel Worlds](https://codeconstellation.in/work/pixel-worlds): Three small 3D villages made of tiny cubes, running in the browser. Walk around, change the weather, pet the cats and find nine golden lanterns. Live: https://pixel-worlds-3d.vercel.app/
+- [Sanjai creative portfolio](https://codeconstellation.in/work/sanjai-portfolio): A personal portfolio website where an AI-made 3D head floats in a live sky, keyed in real time in the browser with WebGL. Live: https://sanjaibuilds-portfolio-website.vercel.app/
+- [Breathe Out](https://codeconstellation.in/work/breathe-out): An interactive 3D world where you are the wind. Fly around a small island where windmills, sails, flags, balloons and kites wake up as you pass. Live: https://breathe-out-3d.vercel.app/
+
+## Questions and answers
+
+### What is Code Constellation?
+
+Code Constellation is a creative technology studio in Tamil Nadu, India, working with founders and teams worldwide. One team handles brand identity, websites, 3D and motion, AI automation, CRM and search, so every part works together.
+
+### What kind of projects do you take on?
+
+We work across brand identity, websites, digital products, AI systems, 3D, motion and growth. You can start with one focused project or bring us in to connect the whole picture.
+
+### Can you work with our existing brand?
+
+Yes. We can work within your identity, improve a specific experience, or help you decide what needs to change.
+
+### Do you design and build websites?
+
+Both. Design and development sit within the same studio, so the thinking carries through from the first layout to the finished experience.
+
+### Can you automate our enquiries and follow-ups?
+
+Yes. We build AI systems that answer each enquiry, log it in a CRM, alert your team and follow up. You can see working versions for clinics, real estate and jewellery on our Work page.
+
+### Do you work with international clients?
+
+Yes. We are based in Tamil Nadu, India, and work with founders and teams worldwide. We agree on communication and feedback schedules around your time zone.
+
+### What will my project cost?
+
+It depends on the scope, complexity and timeline. Tell us what you need and we will put together a clear proposal before work begins.
+
+### How do we get started?
+
+Send a short introduction, what you want to achieve and any timeline you have in mind. We will discuss the right next step together.
+
+### What if the first direction is not right?
+
+We discuss what is missing and use your feedback to refine the direction. The review process is agreed as part of the project scope.
+
+### How involved do we need to be?
+
+We need your business knowledge, timely feedback and key decisions. We keep the steps clear so you can stay involved without managing every detail.
+
+### Do you work with small businesses?
+
+Yes. We work with ambitious founders and teams, from early ideas to established businesses. We can start with a focused project.
+
+### Who is the little blue character?
+
+Our original studio companion: a curious little reminder that thoughtful technology can have a human side. Created especially for this website.

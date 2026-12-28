@@ -1,0 +1,631 @@
+/* Code Constellation: the two work sections of the homepage.
+   1. .sky   our little planet under a night sky whose stars draw our logo. Scrolling lifts off,
+             every star opens into a website, and it lands on a new planet with an empty window.
+   2. .reel  the best websites as films on one big screen. */
+
+/* ---------- 1. The constellation ---------- */
+.sky {
+  position: relative;
+  margin-top: clamp(56px, 7vw, 150px);
+}
+.sky-pin {
+  position: relative;
+  overflow: clip;
+  color: var(--starlight);
+  background: #040819;
+}
+.sky-nebula {
+  position: absolute;
+  inset: -4%;
+  background: url("../assets/home/nebula.webp") 50% 50% / cover;
+}
+.is-flight .sky-nebula,
+.is-flight .sky-copy {
+  will-change: transform;
+}
+.sky-canvas,
+.sky-home,
+.sky-new {
+  display: none;
+}
+.sky .eyebrow {
+  color: #a9aef0;
+}
+.sky-copy,
+.sky-field {
+  position: relative;
+}
+.sky-copy h2 {
+  max-width: 9.6em;
+  margin-top: 0.28em;
+  font-size: clamp(44px, 6vw, 158px);
+  line-height: 0.96;
+  color: #fff;
+}
+.sky-hint {
+  display: none;
+}
+.sky-field {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sky-item > a,
+.sky-yours > div {
+  display: block;
+  position: relative;
+}
+.sky-item img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: clamp(10px, 1.1vw, 22px);
+  background: #0c1440;
+}
+.sky-item a > span {
+  display: block;
+  margin-top: 0.7em;
+  font-size: clamp(14px, 1.05vw, 24px);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.sky-yours > div {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1.1em;
+  aspect-ratio: 16 / 10;
+  padding: 24px;
+  text-align: center;
+  border-radius: clamp(14px, 1.6vw, 32px);
+  background: radial-gradient(70% 80% at 50% 100%, #3b50e85c, transparent 72%), #0a10336b;
+  box-shadow: inset 0 0 0 1.5px #c9caee8c, 0 0 120px #4353e03d;
+}
+.sky-yours h3 {
+  font-size: clamp(34px, 4.6vw, 116px);
+  color: #fff;
+}
+.sky-yours .cta {
+  background: #fff;
+  color: var(--ink);
+}
+.sky-yours .cta:hover {
+  background: var(--lavender);
+}
+.sky-caption,
+.sky-skip {
+  display: none;
+}
+
+/* still version: no motion wanted, or no script */
+.sky:not(.is-flight) .sky-pin {
+  margin: 0 var(--gutter);
+  padding: clamp(56px, 7vw, 130px) clamp(20px, 5vw, 110px);
+  border-radius: clamp(24px, 2.6vw, 48px);
+}
+.sky:not(.is-flight) .sky-field {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, clamp(130px, 21vw, 420px)), 1fr));
+  gap: clamp(22px, 2.4vw, 48px) clamp(16px, 1.8vw, 36px);
+  margin-top: clamp(40px, 5vw, 90px);
+}
+
+/* the flight */
+.sky.is-flight {
+  height: 510svh;
+}
+.sky.is-flight .sky-pin {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  clip-path: inset(0 var(--edge, 40px) 0 var(--edge, 40px) round var(--round, 40px));
+}
+/* full screen: nothing left to cut off, so the browser can skip the work */
+.sky.is-flight.is-open .sky-pin {
+  clip-path: none;
+}
+.is-flight .sky-canvas {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.is-flight .sky-copy {
+  position: absolute;
+  left: max(var(--gutter), 5vw);
+  width: 46%;
+  top: 41%;
+  z-index: 3;
+  transform: translateY(-50%);
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+.is-flight .sky-hint {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: clamp(28px, 3vw, 56px);
+  font-size: clamp(15px, 1.05vw, 22px);
+  color: #c9caee;
+}
+.sky-hint span {
+  position: relative;
+  width: 26px;
+  height: 42px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1.5px #c9caee80;
+}
+.sky-hint span::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  width: 4px;
+  height: 8px;
+  margin-left: -2px;
+  border-radius: 4px;
+  background: #fff;
+  animation: sky-hint 1.9s var(--ease-in-out) infinite;
+}
+@keyframes sky-hint {
+  0%, 100% { transform: translateY(0); opacity: 1; }
+  55% { transform: translateY(14px); opacity: 0.15; }
+}
+.is-flight .sky-home,
+.is-flight .sky-new {
+  display: contents;
+}
+.sky-planet {
+  position: absolute;
+  z-index: 1;
+  max-width: none;
+  height: auto;
+  transform-origin: 50% 22%;
+  pointer-events: none;
+  will-change: transform;
+}
+.sky-guide {
+  position: absolute;
+  z-index: 3;
+  transform-origin: 0 100%;
+  pointer-events: none;
+  will-change: transform;
+}
+.sky-guide::before {
+  content: "";
+  position: absolute;
+  left: 4%;
+  right: 8%;
+  bottom: -3%;
+  height: 11%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #0b0f4dd9, #0b0f4d00);
+}
+.sky-guide img {
+  position: relative;
+  display: block;
+  width: auto;
+  height: 100%;
+  max-width: none;
+  transform-origin: 50% 100%;
+  animation: sky-guide 3.4s var(--ease-in-out) infinite;
+}
+.is-still .sky-guide img,
+.is-still .sky-hint span::before {
+  animation-play-state: paused;
+}
+@keyframes sky-guide {
+  0%, 100% { transform: none; }
+  50% { transform: scale(1.012, 0.985) rotate(0.5deg); }
+}
+.is-flight .sky-field {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+.is-flight .sky-item {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--w);
+  visibility: hidden;
+  will-change: transform, opacity;
+}
+.is-flight .sky-item > a > span {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  white-space: nowrap;
+}
+.is-flight .sky-item.is-peek > a > span {
+  display: none;
+}
+.is-flight .sky-item:nth-child(even) > a > span {
+  left: auto;
+  right: 0;
+}
+.is-flight .sky-item img {
+  box-shadow: 0 0 0 1px #ffffff2b, 0 30px 90px -20px #02040fcc;
+  transition: box-shadow 0.4s var(--ease-out);
+}
+.is-flight .sky-item a:hover img,
+.is-flight .sky-item a:focus-visible img {
+  box-shadow: 0 0 0 2px #fff, 0 0 140px var(--tint, #8a90ee);
+}
+.is-flight .sky-item a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: clamp(10px, 1.1vw, 22px);
+  background: #050a20;
+  opacity: var(--fog, 0);
+  pointer-events: none;
+}
+.is-flight .sky-yours {
+  width: var(--wy);
+}
+.is-flight .sky-caption {
+  display: block;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: clamp(34px, 5.4vh, 76px);
+  z-index: 5;
+  text-align: center;
+  font-size: clamp(24px, 2.3vw, 60px);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+  color: #fff;
+  text-shadow: 0 2px 28px #030716;
+  pointer-events: none;
+}
+.is-flight .sky-skip {
+  display: block;
+  position: absolute;
+  right: var(--gutter);
+  bottom: 24px;
+  z-index: 6;
+  padding: 0.62em 1.15em;
+  font-size: clamp(13px, 0.72vw, 18px);
+  border-radius: 999px;
+  background: #050a2a9e;
+  color: #fff;
+  transition: background 0.3s;
+}
+.sky-skip:hover {
+  background: var(--orbit);
+}
+/* the header turns dark while it is over the sky */
+.on-sky .home-header {
+  background: transparent;
+  color: #fff;
+}
+.on-sky .home-header nav > a:hover {
+  color: #a9aef0;
+}
+.on-sky .hero-contact {
+  background: #fff;
+  color: var(--ink);
+}
+
+@media (max-width: 760px), (max-aspect-ratio: 9 / 10) {
+  .sky.is-flight {
+    height: 465svh;
+  }
+  .is-flight .sky-copy {
+    left: 24px;
+    right: 24px;
+    width: auto;
+    top: clamp(84px, 12.5svh, 150px);
+    transform: none;
+  }
+  .sky-copy h2 {
+    font-size: clamp(40px, 11.4vw, 84px);
+  }
+  .is-flight .sky-hint {
+    display: none;
+  }
+  .is-flight .sky-pin::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 34%;
+    z-index: 2;
+    background: linear-gradient(0deg, #030716d9 18%, #03071600);
+    opacity: var(--words, 0);
+    pointer-events: none;
+  }
+  .sky-yours > div {
+    aspect-ratio: 5 / 4;
+  }
+  .is-flight .sky-caption {
+    left: 24px;
+    right: 24px;
+    bottom: 84px;
+    font-size: clamp(24px, 6.8vw, 44px);
+    text-wrap: balance;
+  }
+  .is-flight .sky-skip {
+    right: var(--gutter);
+    bottom: 18px;
+  }
+}
+
+/* ---------- 2. The big screen ---------- */
+.work.reel {
+  --gap: clamp(12px, 1.3vw, 30px);
+  --bar: clamp(28px, 2.1vw, 50px);
+  --w: min(calc(100vw - 2 * var(--gutter) - clamp(0px, 5vw, 160px)), calc((88svh - var(--bar)) * 16 / 9));
+  --side: calc((100vw - var(--w)) / 2);
+  position: relative;
+  padding: clamp(110px, 12vw, 260px) 0 0;
+  overflow-x: clip;
+}
+.reel-head {
+  position: relative;
+  padding: 0 var(--side);
+}
+.reel-head h2 {
+  margin-top: 0.12em;
+  font-size: clamp(46px, min(6.5vw, calc(var(--w) * 0.083)), 200px);
+  letter-spacing: -0.06em;
+  color: var(--ink);
+}
+@media (min-width: 761px) {
+  .reel-head h2 {
+    white-space: nowrap;
+  }
+}
+.reel-stage {
+  position: relative;
+  margin-top: clamp(26px, 2.6vw, 60px);
+}
+.reel-coder {
+  position: absolute;
+  right: calc(var(--side) + 2.4vw);
+  bottom: calc(100% - 7px);
+  z-index: 2;
+  width: auto;
+  height: clamp(130px, 16.4vw, 420px);
+  pointer-events: none;
+}
+.reel-window {
+  position: relative;
+  height: calc(var(--w) * 9 / 16 + var(--bar));
+  touch-action: pan-y;
+  cursor: grab;
+}
+.reel-window.is-dragging {
+  cursor: grabbing;
+}
+.reel-slide {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: var(--w);
+  margin-left: calc(var(--w) / -2);
+  border-radius: clamp(14px, 1.5vw, 34px);
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 0 0 1px #0a103314, 0 50px 110px -50px #0a103380;
+  will-change: transform, opacity;
+  user-select: none;
+}
+.reel-slide:not(:first-child) {
+  opacity: 0;
+}
+.reel-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: var(--bar);
+  padding: 0 clamp(12px, 1.2vw, 28px);
+  font-family: var(--mono);
+  font-size: clamp(10px, 0.72vw, 17px);
+  letter-spacing: 0;
+  color: var(--muted);
+}
+.reel-bar i {
+  display: flex;
+  gap: 0.55em;
+}
+.reel-bar i::before,
+.reel-bar i::after,
+.reel-bar i b {
+  content: "";
+  width: 0.72em;
+  height: 0.72em;
+  border-radius: 50%;
+  background: var(--lavender);
+}
+.reel-bar span {
+  padding: 0.34em 1.5em;
+  border-radius: 999px;
+  background: var(--starlight);
+}
+.reel-screen {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: #0a1033;
+}
+.reel-screen img,
+.reel-screen video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.reel-screen video {
+  opacity: 0;
+  transition: opacity 0.35s linear;
+}
+.reel-screen video.is-on {
+  opacity: 1;
+}
+/* the neighbours wait in the shade */
+.reel-slide::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #0a1033;
+  opacity: var(--shade, 0);
+  pointer-events: none;
+}
+.reel-foot {
+  width: var(--w);
+  max-width: calc(100vw - 2 * var(--gutter));
+  margin: clamp(22px, 2vw, 46px) auto 0;
+}
+.reel-tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: clamp(8px, 0.9vw, 22px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.reel-tabs button {
+  display: block;
+  width: 100%;
+  padding: 10px 0 8px;
+  text-align: left;
+  font-size: clamp(13px, 0.98vw, 23px);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #7b80a8;
+  transition: color 0.3s;
+}
+.reel-tabs button::before {
+  content: "";
+  display: block;
+  height: 3px;
+  margin-bottom: 12px;
+  border-radius: 3px;
+  background: linear-gradient(var(--orbit), var(--orbit)) 0 0 / calc(var(--p, 0) * 100%) 100% no-repeat, #0a10331f;
+}
+.reel-tabs button:hover,
+.reel-tabs button[aria-current] {
+  color: var(--ink);
+}
+.reel-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px 48px;
+  margin-top: clamp(18px, 1.6vw, 38px);
+}
+.reel-line {
+  font-size: clamp(22px, 2.05vw, 50px);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+.reel-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: clamp(16px, 1.6vw, 34px);
+}
+.reel-live {
+  padding: 12px 0;
+  font-size: clamp(14px, 0.9vw, 20px);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+.reel-live:hover {
+  color: var(--orbit);
+}
+.reel .work-more {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 32px 60px;
+  max-width: none;
+  margin-top: clamp(90px, 10vw, 230px);
+  padding: 0 var(--side);
+}
+.reel .work-more h3 {
+  max-width: 13.6em;
+  font-size: clamp(34px, 4.7vw, 124px);
+}
+
+@media (min-width: 1700px) {
+  .reel .cta,
+  .sky-yours .cta {
+    min-height: 64px;
+    gap: 20px;
+    padding: 8px 8px 8px 32px;
+    font-size: 19px;
+  }
+  .reel .arrow-chip,
+  .sky-yours .arrow-chip {
+    width: 48px;
+    height: 48px;
+  }
+}
+@media (max-width: 760px) {
+  .work.reel {
+    padding-top: 96px;
+  }
+  .reel-head h2 {
+    max-width: 6.4em;
+    font-size: clamp(44px, 12.6vw, 92px);
+  }
+  .work.reel {
+    --bar: 30px;
+    --w: calc(100vw - 2 * var(--gutter));
+    --side: var(--gutter);
+  }
+  .reel-stage {
+    margin-top: 28px;
+  }
+  .reel-coder {
+    right: 22px;
+    height: 148px;
+  }
+  .reel-tabs {
+    gap: 6px;
+  }
+  .reel-tabs button {
+    padding: 14px 0;
+    font-size: 0;
+  }
+  .reel-tabs button::before {
+    margin: 0;
+  }
+  .reel-info {
+    display: block;
+    margin-top: 10px;
+  }
+  .reel-actions {
+    margin-top: 22px;
+  }
+}
+/* no script: a plain row to swipe */
+html:not(.js) .reel-window {
+  display: flex;
+  gap: var(--gap);
+  overflow-x: auto;
+  padding: 0 var(--gutter);
+}
+html:not(.js) .reel-slide {
+  position: relative;
+  left: auto;
+  flex: none;
+  margin: 0;
+  opacity: 1;
+}

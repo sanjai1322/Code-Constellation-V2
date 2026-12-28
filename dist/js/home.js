@@ -1,13 +1,10 @@
 /* Code Constellation — homepage behaviour.
    Ownership (one controller per element):
-   hero intro + scroll parallax -> .character / .companion containers
-   hero pointer parallax         -> .character img, .companion-video
-   ribbon                        -> textPath startOffset (ticker)
+   hero intro + scene lifecycle  -> .hero-copy / .hero-stage
    intro pin                     -> .intro, .intro-copy chars
-   marquee                       -> .showcase-track (ticker)
-   project reveal                -> .project-mask (CSS hover owns .project-media/img)
+   the flight and the big screen -> their own files, home-sky.js and home-reel.js
    services journey              -> .journey-svg + .service.is-reached classes
-   clips                         -> every <video> on the page */
+   clips                         -> service videos */
 (() => {
   const CC = window.CC || { reduced: true, onReveal: (fn) => fn() };
   const reduced = CC.reduced;
@@ -21,10 +18,11 @@
 
   /* ================= Clips: play only while visible ================= */
   const Clips = (() => {
-    const ua = navigator.userAgent;
-    const isSafari = /^((?!chrome|chromium|android|crios|fxios|edg).)*safari/i.test(ua);
+    // Every browser on an iPhone or iPad, and Safari on a Mac, paints the clear part of
+    // these clips black. The maker of the engine gives them all away, whatever the app.
+    const apple = /^Apple/.test(navigator.vendor || "");
     const probe = document.createElement("video");
-    const alphaWebm = !isSafari && !!probe.canPlayType('video/webm; codecs="vp9"');
+    let clearWebm = !apple && !!probe.canPlayType('video/webm; codecs="vp9"');
     const clips = [];
     const groups = new Map(); // name -> paused flag
     const io =
@@ -41,6 +39,98 @@
             { rootMargin: "80px 0px" },
           )
         : null;
+
+    // For those browsers the same clip comes as plain video with its shape packed below
+    // the picture. One small WebGL canvas puts the two together again, frame by frame.
+    let painter;
+    function makePainter() {
+      const cv = document.createElement("canvas");
+      cv.width = 480;
+      cv.height = 360;
+      const gl = cv.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false });
+      if (!gl) return null;
+      const program = gl.createProgram();
+      [
+        [gl.VERTEX_SHADER, "attribute vec2 p;varying vec2 u;void main(){u=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}"],
+        // The picture was laid on the brand blue: take that blue off the soft edges again.
+        [gl.FRAGMENT_SHADER, "precision highp float;varying vec2 u;uniform sampler2D f;void main(){float a=clamp((texture2D(f,vec2(u.x,.5+clamp(u.y,.002,.998)*.5)).g-.02)/.96,0.,1.);vec3 c=texture2D(f,vec2(u.x,clamp(u.y,.002,.998)*.5)).rgb-vec3(.1686,.2706,.8471)*(1.-a);gl_FragColor=vec4(clamp(c,0.,a),a);}"],
+      ].forEach(([type, source]) => {
+        const sh = gl.createShader(type);
+        gl.shaderSource(sh, source);
+        gl.compileShader(sh);
+        gl.attachShader(program, sh);
+      });
+      gl.linkProgram(program);
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
+      gl.useProgram(program);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      const at = gl.getAttribLocation(program, "p");
+      gl.enableVertexAttribArray(at);
+      gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
+      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+      [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach((k) => gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR));
+      [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach((k) => gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE));
+      cv.addEventListener("webglcontextlost", () => (painter = undefined)); // made again on the next frame
+      return (video, ctx) => {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        ctx.clearRect(0, 0, 480, 360);
+        ctx.drawImage(cv, 0, 0);
+      };
+    }
+    function toCanvas(clip) {
+      if (painter === undefined) painter = makePainter();
+      if (!painter) return toImage(clip);
+      const v = clip.el;
+      const cv = document.createElement("canvas");
+      cv.width = 480;
+      cv.height = 360;
+      cv.className = v.className;
+      cv.setAttribute("aria-hidden", "true");
+      cv.style.backgroundImage = `url("${v.poster}")`; // the still, until the first frame is there
+      const film = document.createElement("video");
+      film.className = "clip-film";
+      film.muted = film.defaultMuted = film.loop = film.playsInline = true;
+      ["muted", "playsinline", "webkit-playsinline", "disableremoteplayback", "disablepictureinpicture"].forEach((a) => film.setAttribute(a, ""));
+      film.setAttribute("aria-hidden", "true");
+      film.preload = "none";
+      film.dataset.src = v.dataset.src.replace(/\.webm(?=$|\?)/, "-stacked.mp4");
+      v.pause();
+      v.removeAttribute("src");
+      v.replaceWith(cv, film);
+      Object.assign(clip, { el: cv, film, mode: "canvas", ctx: cv.getContext("2d"), waiting: 0 });
+      film.addEventListener("playing", () => next(clip));
+    }
+    function next(clip) {
+      const { film } = clip;
+      if (clip.waiting || film.paused) return;
+      const paint = () => {
+        clip.waiting = 0;
+        if (film.readyState > 1) {
+          if (painter === undefined) painter = makePainter();
+          if (painter) {
+            painter(film, clip.ctx);
+            clip.el.style.backgroundImage = "";
+          }
+        }
+        next(clip);
+      };
+      clip.waiting = film.requestVideoFrameCallback ? film.requestVideoFrameCallback(paint) : requestAnimationFrame(paint);
+    }
+    // Some other browser that paints the clear part solid? Look at one corner of the first
+    // frame, and give it the packed clips as well.
+    function checkClear(v) {
+      try {
+        const c = document.createElement("canvas").getContext("2d");
+        c.drawImage(v, 0, 0, 4, 4, 0, 0, 1, 1);
+        if (c.getImageData(0, 0, 1, 1).data[3] < 200) return;
+      } catch {
+        return;
+      }
+      clearWebm = false;
+      clips.filter((k) => k.mode === "video").forEach((k) => (toCanvas(k), update(k)));
+    }
 
     function toImage(clip) {
       const v = clip.el;
@@ -68,6 +158,14 @@
           const p = v.play();
           if (p) p.catch(() => {});
         } else if (!v.paused) v.pause();
+      } else if (clip.mode === "canvas") {
+        const { film } = clip;
+        if (play) {
+          if (!film.getAttribute("src")) film.src = film.dataset.src;
+          const p = film.play();
+          if (p) p.catch(() => {}); // the still stays, for example in Low Power Mode
+          next(clip);
+        } else if (!film.paused) film.pause();
       } else {
         const img = clip.el;
         const want = play ? img.dataset.anim : img.dataset.poster;
@@ -78,12 +176,15 @@
     function add(video, group, host = video.parentElement) {
       const clip = { el: video, host, group, visible: false, mode: "video" };
       clips.push(clip);
-      if (!alphaWebm) toImage(clip);
-      else
+      if (!clearWebm) toCanvas(clip);
+      else {
         video.addEventListener("error", () => {
-          toImage(clip);
+          if (clip.el !== video) return;
+          toCanvas(clip);
           update(clip);
         });
+        if (clips.length === 1) video.addEventListener("playing", () => clip.el === video && checkClear(video), { once: true });
+      }
       if (io) io.observe(host);
       else clip.visible = true;
       update(clip);
@@ -119,135 +220,306 @@
     return $$("." + cls, el);
   }
 
-  /* ================= Hero ================= */
+  /* ================= Hero: one rendered scene =================
+     A giant headline sits behind the cast, service chips travel an orbit
+     around the platform (behind the machine at the back, in front at the
+     front), and faint constellation dots fill the empty sides. */
   const hero = $(".hero");
-  const companionVideo = $(".companion-video");
-  const companionClip = companionVideo ? Clips.add(companionVideo, "hero", $(".companion")) : null;
+  if (hero) {
+    const copy = $(".hero-copy", hero);
+    const head = $(".hero-head", hero);
+    const side = $(".hero-side", hero);
+    const stage = $(".hero-stage", hero);
+    const scene = $(".hero-scene", hero);
+    const float = $(".scene-float", hero);
+    const floatArt = $(".scene-float picture", hero);
+    const glass = $(".scene-glass i", hero);
+    const sparks = $$(".scene-spark", hero);
+    const chips = $$(".orbit-chip", hero);
+    const orbitPaths = $$(".orbit-line path", hero);
+    const dotsBox = $(".hero-dots", hero);
+    const title = $(".hero-title", hero);
+    const orbitLines = $$(".orbit-line", hero);
+    const preference = matchMedia("(prefers-reduced-motion: reduce)");
+    const still = () => preference.matches || reduced;
+    const idle = [];
+    let visible = false, painted = false, introTimeline = null, sceneScroll = null, heroReset = null;
 
-  $(".companion-hello")?.addEventListener("click", () => {
-    if (companionClip && companionClip.mode === "video" && !reduced) {
-      companionClip.el.currentTime = 0;
-      Clips.update(companionClip);
-    }
-    if (!reduced && window.gsap) gsap.fromTo(".companion", { y: 0 }, { y: -18, duration: 0.25, yoyo: true, repeat: 1, ease: "power2.out" });
-    sfx("hi", { force: true });
-  });
-
-  if (!reduced && hero) {
-    // Boards are painted on with a brush stroke once the duo has landed:
-    // Build (coder) first, then Brand (designer), whose official mark spins into its circle.
-    const strokes = $$(".board-stroke");
-    gsap.set(strokes, { strokeDasharray: 1, strokeDashoffset: 1 });
-    gsap.set(".board-logo", { scale: 0.3, rotation: -120, opacity: 0, transformOrigin: "50% 50%" });
-    const boards = gsap
-      .timeline({ paused: true })
-      .to(strokes[0], { strokeDashoffset: 0, duration: 1.15, ease: "power1.inOut" }, 0)
-      .add(() => sfx("scribble"), 0)
-      .to(strokes[1], { strokeDashoffset: 0, duration: 1.15, ease: "power1.inOut" }, 0.2)
-      .to(".board-logo", { scale: 1, rotation: 0, opacity: 1, duration: 0.9, ease: "back.out(1.7)" }, 1.05)
-      .add(() => sfx("star", { index: 4 }), 1.25);
-
-    // Entrance (waits for the curtain).
-    gsap.set(".hero-title .line-mask > span", { yPercent: 110 });
-    gsap.set([".hero-eyebrow", ".hero-sub", ".sticker", ".hero-orbits"], { opacity: 0 });
-    gsap.set(".character, .companion", { yPercent: 30, opacity: 0 });
-    gsap.set(".ribbon", { yPercent: 60, opacity: 0 });
-    CC.onReveal(() => {
-      gsap
-        .timeline({ defaults: { ease: "power4.out" } })
-        .to(".hero-eyebrow", { opacity: 1, duration: 0.6 }, 0)
-        .to(".hero-orbits", { opacity: 1, duration: 1.6, ease: "power2.out" }, 0)
-        .fromTo(".hero-sub", { y: 14 }, { opacity: 1, y: 0, duration: 0.8 }, 0.45)
-        .to(".hero-title .line-mask > span", { yPercent: 0, duration: 1.1, stagger: 0.12 }, 0.05)
-        .to(".ribbon", { yPercent: 0, opacity: 1, duration: 1.1 }, 0.25)
-        .to(".character", { yPercent: 0, opacity: 1, duration: 1.2, stagger: 0.1, ease: "expo.out" }, 0.35)
-        .to(".companion", { yPercent: 0, opacity: 1, duration: 1, ease: "back.out(1.6)" }, 0.6)
-        .fromTo(".sticker", { scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.7, stagger: 0.1, ease: "back.out(2.2)" }, 0.7)
-        .add(() => boards.play(), 1.05);
+    // The shared contact listener opens the dialog; stop the anchor scroll.
+    $(".hero-primary", hero).addEventListener("click", event => {
+      event.preventDefault();
+      event.stopPropagation();
     });
 
-    // Scroll: the duo drifts apart as the hero leaves.
-    const spread = () => (mobileQuery.matches ? 8 : 6);
-    gsap
-      .timeline({
-        defaults: { ease: "none" },
-        scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: true, invalidateOnRefresh: true },
-      })
-      .to(".hero-title", { yPercent: -18 }, 0)
-      .to(".character-coder", { xPercent: () => -spread() * 10, rotation: -4 }, 0)
-      .to(".character-designer", { xPercent: () => spread() * 10, rotation: 4 }, 0)
-      .to(".companion", { y: -60 }, 0)
-      .to(".sticker", { y: -80, stagger: 0.02 }, 0);
-
-    // Pointer: light parallax on the inner images only.
-    if (CC.finePointer) {
-      const movers = [
-        [$(".character-coder img"), 18, 2],
-        [$(".character-designer img"), -16, -2],
-        [$(".companion-video"), 26, 0],
-      ].map(([el, amp, rot]) => ({
-        amp,
-        rot,
-        x: gsap.quickTo(el, "x", { duration: 0.9, ease: "power3" }),
-        y: gsap.quickTo(el, "y", { duration: 0.9, ease: "power3" }),
-        r: gsap.quickTo(el, "rotation", { duration: 0.9, ease: "power3" }),
-      }));
-      hero.addEventListener("pointermove", (e) => {
-        const nx = e.clientX / innerWidth - 0.5;
-        const ny = e.clientY / innerHeight - 0.5;
-        movers.forEach((m) => {
-          m.x(nx * m.amp);
-          m.y(ny * Math.abs(m.amp) * 0.5);
-          m.r(nx * m.rot);
-        });
+    // Orbit geometry lives in CSS so phones and desktops can differ.
+    const orbit = { cx: 50, cy: 84, rx: 56, ry: 16 };
+    const spin = { a: 0.35 };
+    const chipFade = { v: 1 };
+    const pops = chips.map(() => ({ v: 1 }));
+    function readOrbit() {
+      const style = getComputedStyle(stage);
+      ["cx", "cy", "rx", "ry"].forEach(key => {
+        const value = parseFloat(style.getPropertyValue("--orbit-" + key));
+        if (!isNaN(value)) orbit[key] = value;
       });
-      hero.addEventListener("pointerleave", () => movers.forEach((m) => (m.x(0), m.y(0), m.r(0))));
+      const { cx, cy, rx, ry } = orbit;
+      if (orbitPaths[0]) orbitPaths[0].setAttribute("d", `M ${cx - rx} ${cy} A ${rx} ${ry} 0 0 1 ${cx + rx} ${cy}`);
+      if (orbitPaths[1]) orbitPaths[1].setAttribute("d", `M ${cx - rx} ${cy} A ${rx} ${ry} 0 0 0 ${cx + rx} ${cy}`);
     }
-  }
+    function placeChips() {
+      const count = chips.length;
+      chips.forEach((chip, i) => {
+        const angle = spin.a + (i / count) * Math.PI * 2;
+        const s = Math.sin(angle), c = Math.cos(angle);
+        const depth = (s + 1) / 2;
+        chip.style.left = (orbit.cx + orbit.rx * c) + "%";
+        chip.style.top = (orbit.cy + orbit.ry * s) + "%";
+        const pop = Math.max(0, pops[i] ? pops[i].v : 1);
+        chip.style.transform = `translate(-50%, -50%) scale(${((0.74 + 0.26 * depth) * pop).toFixed(3)})`;
+        chip.style.opacity = (chipFade.v * Math.min(1, pop * 1.4) * (0.4 + 0.6 * depth)).toFixed(3);
+        chip.classList.toggle("is-front", s > 0);
+      });
+    }
 
-  /* ================= Orbit path: the star travels the dotted arc ================= */
-  const orbitStar = $(".orbit-star");
-  if (orbitStar && !reduced) {
-    let heroVisible = true;
-    ScrollTrigger.create({ trigger: ".hero", start: "top bottom", end: "bottom top", onToggle: (s) => (heroVisible = s.isActive) });
-    let t = 0;
-    gsap.ticker.add((_time, dt) => {
-      if (!heroVisible || document.hidden || Motion.paused) return;
-      t += dt / 1000;
-      // Sweep across the visible top of the arc; scrolling pushes it forward.
-      const deg = -90 + 38 * Math.sin(t * 0.18) + Math.min(scrollY * 0.03, 30);
-      const rad = (deg * Math.PI) / 180;
-      orbitStar.setAttribute("cx", (800 + 750 * Math.cos(rad)).toFixed(1));
-      orbitStar.setAttribute("cy", (1180 + 750 * Math.sin(rad)).toFixed(1));
-    });
-  }
+    // Constellation dots in the empty sides, seeded so the pattern is stable.
+    function buildDots() {
+      if (!dotsBox || getComputedStyle(dotsBox).display === "none") return;
+      const w = hero.clientWidth, h = hero.clientHeight;
+      let seed = 11;
+      const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      const zones = [[0.02, 0.2, 0.3, 0.95, 10], [0.8, 0.98, 0.3, 0.95, 10], [0.03, 0.24, 0.1, 0.24, 4], [0.76, 0.97, 0.1, 0.24, 4]];
+      const pts = [];
+      zones.forEach(([x0, x1, y0, y1, n]) => {
+        for (let i = 0; i < n; i++) pts.push([(x0 + rand() * (x1 - x0)) * w, (y0 + rand() * (y1 - y0)) * h, 1.1 + rand() * 1.8]);
+      });
+      let lines = "";
+      pts.forEach((p, i) => {
+        let best = -1, bestD = Infinity;
+        pts.forEach((q, j) => {
+          if (j <= i) return;
+          const d = Math.hypot(p[0] - q[0], p[1] - q[1]);
+          if (d < bestD) { bestD = d; best = j; }
+        });
+        if (best >= 0 && bestD < Math.max(150, w * 0.08)) {
+          lines += `<line x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${pts[best][0].toFixed(1)}" y2="${pts[best][1].toFixed(1)}" />`;
+        }
+      });
+      const dots = pts.map((p, i) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${p[2].toFixed(2)}" style="--tw:${(2.6 + (i % 5) * 0.7).toFixed(1)}s;--td:${((i % 7) * 0.45).toFixed(2)}s" />`).join("");
+      dotsBox.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" focusable="false">${lines}${dots}</svg>`;
+    }
 
-  /* ================= Ribbon text ================= */
-  const textPath = $(".ribbon textPath");
-  if (textPath && !reduced) {
-    const text = textPath.parentElement;
-    let unit = 0;
-    const measure = () => {
-      unit = textPath.querySelector('tspan').getComputedTextLength();
-    };
-    measure();
-    document.fonts?.ready.then(measure);
-    let drift = 0;
-    let visible = true;
-    ScrollTrigger.create({ trigger: ".ribbon", start: "top bottom", end: "bottom top", onToggle: (s) => (visible = s.isActive) });
-    gsap.ticker.add((_t, dt) => {
-      if (!visible || !unit || Motion.paused) return;
-      if (document.hidden) return;
-      drift += Math.min(dt, 64) * 0.035;
-      const off = -((drift + scrollY * 0.45) % unit);
-      textPath.setAttribute("startOffset", off.toFixed(2));
+    // Wrap each headline word in its own mask so it can rise into view.
+    function maskWords(el) {
+      const inners = [];
+      const walk = node => {
+        [...node.childNodes].forEach(child => {
+          if (child.nodeType === 1) return walk(child);
+          if (child.nodeType !== 3 || !child.textContent.trim()) return;
+          const frag = document.createDocumentFragment();
+          child.textContent.split(/(\s+)/).forEach(part => {
+            if (!part) return;
+            if (!part.trim()) return frag.append(document.createTextNode(part));
+            const mask = document.createElement("span");
+            const inner = document.createElement("span");
+            mask.className = "word-mask";
+            inner.className = "word-in";
+            inner.textContent = part;
+            mask.append(inner);
+            frag.append(mask);
+            inners.push(inner);
+          });
+          child.replaceWith(frag);
+        });
+      };
+      walk(el);
+      return inners;
+    }
+    // Give each chip label a mask so it can slide up after the pill pops.
+    function wrapChipText() {
+      return chips.map(chip => {
+        const node = [...chip.childNodes].find(n => n.nodeType === 3 && n.textContent.trim());
+        if (!node) return null;
+        const mask = document.createElement("span");
+        const inner = document.createElement("span");
+        mask.className = "chip-t";
+        inner.textContent = node.textContent.trim();
+        mask.append(inner);
+        node.replaceWith(mask);
+        return inner;
+      }).filter(Boolean);
+    }
+
+    function syncScene() {
+      const allow = painted && visible && !document.hidden && !still() && !Motion.paused;
+      idle.forEach(t => (allow ? t.resume() : t.pause()));
+      dotsBox?.classList.toggle("is-still", !allow);
+    }
+
+    readOrbit();
+    placeChips();
+    buildDots();
+    let resizeTimer = 0;
+    addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => { readOrbit(); placeChips(); buildDots(); }, 150);
     });
+
+    if (window.gsap && !still()) {
+      if (float) {
+        idle.push(gsap.to(float, { yPercent: -3.5, duration: 2.8, ease: "sine.inOut", yoyo: true, repeat: -1, paused: true }));
+        idle.push(gsap.fromTo(float, { rotation: -0.8 }, { rotation: 0.8, duration: 3.6, ease: "sine.inOut", yoyo: true, repeat: -1, paused: true }));
+      }
+      if (glass) {
+        idle.push(gsap.fromTo(glass, { xPercent: -120 }, { xPercent: 300, duration: 2.4, ease: "power1.inOut", repeat: -1, repeatDelay: 3.4, paused: true }));
+      }
+      sparks.forEach((spark, i) => {
+        idle.push(gsap.fromTo(spark, { scale: 0.2, opacity: 0, rotation: 0 }, {
+          scale: 1, opacity: 0.9, rotation: 45, duration: 0.9, ease: "sine.inOut",
+          yoyo: true, repeat: -1, repeatDelay: 1.1 + i * 0.4, delay: i * 0.6, paused: true
+        }));
+      });
+      if (chips.length) {
+        idle.push(gsap.to(spin, { a: spin.a + Math.PI * 2, duration: 72, ease: "none", repeat: -1, paused: true, onUpdate: placeChips }));
+      }
+
+      if (!Motion.paused) {
+        // Intro: the eyebrow lifts, the headline words rise out of their masks,
+        // the scene settles, the orbit ring draws itself, then each chip pops
+        // onto the ring and its label slides up inside the pill.
+        const eyebrow = $$(".hero-eyebrow", copy);
+        const sideText = $$(".hero-sub, .hero-actions", copy);
+        const words = title ? maskWords(title) : [];
+        const chipText = wrapChipText();
+        const affected = [...eyebrow, ...sideText, ...words, ...chipText, ...orbitLines, scene, floatArt, dotsBox].filter(Boolean);
+        gsap.set([...eyebrow, ...sideText], { y: 24, opacity: 0 });
+        gsap.set(words, { yPercent: 118, rotation: 6, transformOrigin: "0% 100%" });
+        gsap.set(scene, { opacity: 0, scale: 0.97, transformOrigin: "50% 85%" });
+        if (floatArt) gsap.set(floatArt, { y: 36, opacity: 0 });
+        gsap.set(orbitLines, { clipPath: "inset(0% 100% 0% 0%)" });
+        gsap.set(chipText, { yPercent: 120 });
+        if (dotsBox) gsap.set(dotsBox, { opacity: 0 });
+        pops.forEach(p => (p.v = 0));
+        placeChips();
+        heroReset = () => {
+          gsap.set(affected, { clearProps: "transform,opacity,clipPath" });
+          pops.forEach(p => (p.v = 1));
+          chipFade.v = 1;
+          placeChips();
+        };
+        CC.onReveal(() => {
+          if (Motion.paused) {
+            heroReset();
+            return;
+          }
+          introTimeline = gsap.timeline({ defaults: { ease: "power3.out" } })
+            .to(eyebrow, { y: 0, opacity: 1, duration: 0.7 }, 0)
+            .to(words, { yPercent: 0, rotation: 0, duration: 1.2, ease: "expo.out", stagger: 0.08 }, 0.08)
+            .to(scene, { opacity: 1, scale: 1, duration: 0.9 }, 0.25)
+            .to(sideText, { y: 0, opacity: 1, duration: 0.7, stagger: 0.08 }, 0.45)
+            .to(orbitLines, { clipPath: "inset(0% 0% 0% 0%)", duration: 1.4, ease: "power2.inOut" }, 0.5)
+            .to(floatArt, { y: 0, opacity: 1, duration: 1.1, ease: "back.out(1.5)" }, 0.6)
+            .to(dotsBox, { opacity: 1, duration: 1.4, ease: "power1.out" }, 0.7)
+            .to(pops, { v: 1, duration: 0.8, ease: "back.out(2.6)", stagger: 0.09, onUpdate: placeChips }, 0.85)
+            .to(chipText, { yPercent: 0, duration: 0.6, stagger: 0.09 }, 1.0);
+        });
+      }
+
+      if (window.ScrollTrigger) {
+        // Scrolling launches the website: it rises faster than the scene,
+        // and the giant headline drifts up and fades behind it.
+        sceneScroll = gsap.timeline({
+          defaults: { ease: "none" },
+          scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: true, invalidateOnRefresh: true }
+        })
+          .to(side, { opacity: 0, duration: 0.35 }, 0)
+          .to(head, { yPercent: -30, opacity: 0.25, duration: 1 }, 0)
+          .to(scene, { y: () => hero.offsetHeight * 0.06, duration: 1 }, 0);
+        if (float) sceneScroll.to(float, { y: () => -hero.offsetHeight * 0.12, duration: 1 }, 0);
+      }
+
+      if (matchMedia("(pointer: fine)").matches) {
+        const fx = floatArt && gsap.quickTo(floatArt, "x", { duration: 0.9, ease: "power3.out" });
+        const fr = floatArt && gsap.quickTo(floatArt, "rotationY", { duration: 0.9, ease: "power3.out" });
+        const dx = dotsBox && gsap.quickTo(dotsBox, "x", { duration: 1.2, ease: "power3.out" });
+        const dy = dotsBox && gsap.quickTo(dotsBox, "y", { duration: 1.2, ease: "power3.out" });
+        const hx = head && gsap.quickTo(head, "x", { duration: 1.1, ease: "power3.out" });
+        hero.addEventListener("pointermove", e => {
+          if (Motion.paused) return;
+          const nx = e.clientX / innerWidth - 0.5, ny = e.clientY / innerHeight - 0.5;
+          fx?.(nx * 18); fr?.(nx * 6);
+          dx?.(nx * -22); dy?.(ny * -14);
+          hx?.(nx * -10);
+        });
+        hero.addEventListener("pointerleave", () => { fx?.(0); fr?.(0); dx?.(0); dy?.(0); hx?.(0); });
+      }
+    }
+
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(([entry]) => {
+        visible = entry.isIntersecting;
+        syncScene();
+      }, { threshold: 0 }).observe(hero);
+    } else {
+      visible = true;
+    }
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      painted = true;
+      syncScene();
+    }));
+    document.addEventListener("visibilitychange", syncScene);
+    preference.addEventListener("change", () => {
+      if (preference.matches) {
+        introTimeline?.progress(1);
+        sceneScroll?.kill(true);
+        heroReset?.();
+        chipFade.v = 1;
+        placeChips();
+        if (window.gsap) gsap.set([head, side, scene, float, floatArt].filter(Boolean), { clearProps: "transform,opacity" });
+      }
+      syncScene();
+    });
+    Motion.on(paused => {
+      if (paused) introTimeline?.progress(1);
+      syncScene();
+    });
+    addEventListener("pageshow", syncScene);
   }
 
   /* ================= Pinned studio introduction ================= */
   const introCopy = $(".intro-copy");
+  // Split the statement into letters but keep the little face bubbles in place,
+  // noting where each one sits so it can pop in as the reading colour reaches it.
+  function splitIntro(el) {
+    const chars = [];
+    const faces = [];
+    const frag = document.createDocumentFragment();
+    [...el.childNodes].forEach((node) => {
+      if (node.nodeType === 1) {
+        if (node.classList.contains("intro-face")) faces.push({ el: node, index: chars.length });
+        frag.append(node);
+        return;
+      }
+      if (node.nodeType !== 3) return;
+      node.textContent.replace(/\s+/g, " ").split(/( )/).forEach((part) => {
+        if (!part) return;
+        if (part === " ") return frag.append(document.createTextNode(" "));
+        const w = document.createElement("span");
+        w.className = "word";
+        for (const ch of part) {
+          const c = document.createElement("span");
+          c.className = "char";
+          c.textContent = ch;
+          w.append(c);
+          chars.push(c);
+        }
+        frag.append(w);
+      });
+    });
+    el.replaceChildren(frag);
+    return { chars, faces };
+  }
   if (introCopy && !reduced) {
-    const chars = splitChars(introCopy);
+    const { chars, faces } = splitIntro(introCopy);
     const tl = gsap.timeline({
       defaults: { ease: "none" },
       scrollTrigger: {
@@ -262,43 +534,9 @@
     tl.fromTo(chars, { color: "#c9caee" }, { color: "#2f6bff", stagger: 0.02, duration: 0.15 }, 0)
       .to(chars, { color: "#0a1033", stagger: 0.02, duration: 0.3 }, 0.15)
       .from(".intro-values li", { scale: 0.3, opacity: 0, y: 30, stagger: 0.35, duration: 0.6, ease: "back.out(2)" }, ">-0.6");
-  }
-
-  /* ================= Velocity marquee ================= */
-  const track = $(".showcase-track");
-  if (track && !reduced) {
-    const originals = [...track.children];
-    for (let i = 0; i < 2; i++)
-      originals.forEach((n) => {
-        const c = n.cloneNode(true);
-        c.setAttribute("aria-hidden", "true");
-        c.querySelectorAll("img").forEach((img) => (img.alt = ""));
-        track.append(c);
-      });
-    let unit = 0;
-    const measure = () => (unit = track.children[originals.length].offsetLeft - track.children[0].offsetLeft);
-    measure();
-    addEventListener("resize", measure);
-    let x = 0;
-    let dir = 1;
-    let speed = 1;
-    let visible = false;
-    let lastY = scrollY;
-    ScrollTrigger.create({ trigger: ".showcase", start: "top bottom", end: "bottom top", onToggle: (s) => (visible = s.isActive) });
-    gsap.ticker.add((_t, dt) => {
-      const y = scrollY;
-      const dy = y - lastY;
-      lastY = y;
-      if (Math.abs(dy) > 0.5) dir = dy > 0 ? 1 : -1;
-      const target = 1 + Math.min(Math.abs(dy) * 0.6, 14);
-      speed += (target - speed) * 0.08;
-      if (Motion.paused || !visible || !unit) return;
-      x -= dir * speed * dt * 0.05;
-      x = ((x % unit) - unit) % unit;
-      track.style.transform = `translate3d(${x.toFixed(2)}px,0,0)`;
-    });
-  } else if (track) {
-    $(".showcase-viewport").style.overflowX = "auto";
+    faces.forEach(({ el, index }) =>
+      tl.fromTo(el, { scale: 0, rotation: -24 }, { scale: 1, rotation: 0, duration: 0.22, ease: "back.out(2.4)" }, Math.max(0, index * 0.02 - 0.04)),
+    );
   }
 
   /* ================= Headings: reveal + playful letter hover ================= */
@@ -334,199 +572,6 @@
     );
   });
 
-  /* ================= Selected work: liquid-glass carousel =================
-     The card list under the carousel is the source of truth and the accessible
-     fallback (reduced motion, no WebGL, context loss). The WebGL module is only
-     downloaded when the section approaches the viewport. */
-  (() => {
-    const section = $("#work");
-    const root = section && $("[data-glass]", section);
-    if (!root) return;
-    const items = $$(".work-grid .project-card", section).map((li) => ({
-      href: $("a", li).getAttribute("href"),
-      src: $(".project-mask img", li).getAttribute("src"),
-      title: $("h3", li).textContent.trim(),
-      category: $(".project-meta p", li).textContent.trim(),
-      kind: $(".project-tag", li).textContent.trim(),
-      kindClass: li.dataset.kind,
-    }));
-    // ?glass-test lets automated tests use software WebGL; real visitors on
-    // software-only rendering get the card list instead.
-    const force = new URLSearchParams(location.search).has("glass-test");
-    const probe = () => {
-      try {
-        const c = document.createElement("canvas");
-        const gl = c.getContext("webgl2", { failIfMajorPerformanceCaveat: !force });
-        if (!gl) return false;
-        const lose = gl.getExtension("WEBGL_lose_context");
-        if (lose) lose.loseContext();
-        return true;
-      } catch {
-        return false;
-      }
-    };
-    if (reduced || !items.length || !probe()) {
-      root.remove();
-      return;
-    }
-    section.classList.add("is-glass");
-
-    const n = items.length;
-    const stage = $(".glass-stage", root);
-    const poster = $(".glass-poster", root);
-    const kindEl = $(".glass-kind", root);
-    const titleEl = $(".glass-title", root);
-    const catEl = $(".glass-cat", root);
-    const link = $(".glass-link", root);
-    const count = $(".glass-count", root);
-    const pad = (v) => String(v).padStart(2, "0");
-    let index = 0;
-    let api = null;
-    let loading = false;
-
-    function show(i) {
-      if (i === index && titleEl.textContent === items[i].title) return;
-      index = i;
-      sfx("glass", { index: i });
-      const it = items[i];
-      link.href = it.href;
-      link.setAttribute("aria-label", `View project: ${it.title}`);
-      count.textContent = `${pad(i + 1)} / ${pad(n)}`;
-      if (!api) poster.src = it.src;
-      gsap
-        .timeline()
-        .to([kindEl, titleEl, catEl], { y: -10, opacity: 0, duration: 0.16, ease: "power2.in", stagger: 0.02, overwrite: "auto" })
-        .add(() => {
-          kindEl.textContent = it.kind;
-          kindEl.className = `kind-chip kind-${it.kindClass} glass-kind`;
-          titleEl.textContent = it.title;
-          catEl.textContent = it.category;
-        })
-        .fromTo([kindEl, titleEl, catEl], { y: 12 }, { y: 0, opacity: 1, duration: 0.42, ease: "power3.out", stagger: 0.04 });
-    }
-    link.setAttribute("aria-label", `View project: ${items[0].title}`);
-
-    const step = (d) => (api ? api.go(d) : show((((index + d) % n) + n) % n));
-    $("[data-glass-prev]", root).addEventListener("click", () => step(-1));
-    $("[data-glass-next]", root).addEventListener("click", () => step(1));
-    stage.addEventListener("keydown", (e) => {
-      if (e.key === "ArrowRight") (e.preventDefault(), step(1));
-      else if (e.key === "ArrowLeft") (e.preventDefault(), step(-1));
-      else if (e.key === "Home") (e.preventDefault(), api ? api.goTo(0) : show(0));
-      else if (e.key === "End") (e.preventDefault(), api ? api.goTo(n - 1) : show(n - 1));
-      else if ((e.key === "Enter" || e.key === " ") && api) (e.preventDefault(), api.toggleReveal());
-      else if (e.key === "Escape" && api) api.collapse();
-    });
-
-    function fallback() {
-      if (api) api.destroy();
-      api = null;
-      section.classList.remove("is-glass");
-      root.remove();
-      window.ScrollTrigger && ScrollTrigger.refresh();
-    }
-    let played = false;
-    const inView = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
-        inView.disconnect();
-        played = true;
-        if (api) begin();
-      },
-      { threshold: 0.35 },
-    );
-    function begin() {
-      api.ready
-        .then(() => {
-          root.classList.add("is-ready");
-          api.play();
-        })
-        .catch(() => {});
-    }
-    function start(replay) {
-      if (api || loading) return;
-      loading = true;
-      const small = innerWidth < 700;
-      const srcs = items.map((it) => ({ src: small ? it.src.replace(/\.webp$/, "-sm.webp") : it.src }));
-      import(new URL("js/liquid-carousel.js?v=25", document.baseURI).href)
-        .then((mod) => {
-          loading = false;
-          if (!mod.supported(force)) return fallback();
-          try {
-            api = mod.mount(
-              stage,
-              srcs,
-              {
-                start: index,
-                onIndex: show,
-                onReveal: (on) => {
-                  root.classList.toggle("is-revealed", on);
-                  sfx("reveal", { on });
-                },
-                onFail: fallback,
-                paused: () => !!(window.CC && window.CC.motion && window.CC.motion.paused),
-              },
-              { entryAnimation: !replay },
-            );
-          } catch {
-            return fallback();
-          }
-          if (force) stage.__glass = api; // automated tests only
-          if (replay) api.ready.then(() => root.classList.add("is-ready")).catch(() => {});
-          else if (played) begin();
-          else inView.observe(root);
-        })
-        .catch(() => {
-          loading = false;
-          fallback();
-        });
-    }
-    const near = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
-        near.disconnect();
-        start(false);
-      },
-      { rootMargin: "900px 0px" },
-    );
-    near.observe(root);
-    // Release the GPU when the page is hidden in history; rebuild if it comes back.
-    addEventListener("pagehide", () => {
-      if (!api) return;
-      api.destroy();
-      api = null;
-      root.classList.remove("is-ready", "is-revealed");
-      poster.src = items[index].src;
-    });
-    addEventListener("pageshow", (e) => {
-      if (e.persisted && section.classList.contains("is-glass") && !api) start(true);
-    });
-  })();
-
-  /* ================= Project cards (fallback list) ================= */
-  if (!reduced && !$("#work")?.classList.contains("is-glass")) {
-    $$(".work-grid .project-card").forEach((card, i) => {
-      gsap.fromTo(
-        $(".project-mask", card),
-        { clipPath: "inset(14% 12% 14% 12% round 36px)", scale: 1.12 },
-        {
-          clipPath: "inset(0% 0% 0% 0% round 0px)",
-          scale: 1,
-          ease: "none",
-          scrollTrigger: { trigger: card, start: "top bottom", end: "top 45%", scrub: true },
-        },
-      );
-      gsap.from($(".project-meta", card), {
-        y: 24,
-        opacity: 0,
-        duration: 0.8,
-        ease: "power3.out",
-        delay: (i % 2) * 0.08,
-        scrollTrigger: { trigger: card, start: "top 70%", once: true },
-      });
-    });
-  }
-
   /* ================= Services journey ================= */
   (() => {
     const journey = $(".journey");
@@ -545,8 +590,35 @@
       const v = $("video", s);
       if (v) Clips.add(v, "services", $(".service-art", s));
     });
+    // Each illustration gets its own little orbit that lights up once reached.
+    services.forEach((s) => {
+      $(".service-art", s).insertAdjacentHTML(
+        "afterbegin",
+        '<span class="art-orbit" aria-hidden="true"><span class="art-orbit-track"><span class="art-orbit-spin"><i></i></span></span></span>',
+      );
+    });
 
     let geo = null; // { total, ys: Float32Array, step, stops: [{el, y}], holes }
+    // One pose per stop: telescope, palette, laptop, robot, clapper, headset,
+    // magnifier, and the flag at the finish.
+    const POSES = 8;
+    const buddy = $(".marker-buddy", svg);
+    const poseSrc = (i) => `/hero/companion-pose-${i}.webp?v=1`;
+    for (let i = 2; i <= POSES; i++) new Image().src = poseSrc(i);
+    let pose = 1;
+    function setPose(i) {
+      if (!buddy || i === pose) return;
+      pose = i;
+      buddy.setAttribute("href", poseSrc(i));
+      buddy.classList.remove("is-swap");
+      void buddy.getBBox();
+      buddy.classList.add("is-swap");
+    }
+
+    // ----- Finish: the last stop is a card like the others, and the Companion
+    // plants its flag on top of it.
+    const finishEl = $(".journey-finish", journey);
+    const finishCard = finishEl && $(".finish-card", finishEl);
 
     function build() {
       const box = journey.getBoundingClientRect();
@@ -588,9 +660,15 @@
         holes.push({ cx, cy: art.top + art.height * 0.52, rx: art.width * 0.4, ry: art.height * 0.42 });
         stops.push({ el: s, y: art.top + art.height * 0.3 });
       });
-      // Finish just below the last caption: no long tail into the next section.
-      const last = pts[pts.length - 1];
-      pts.push({ x: last.x, y: Math.min(H - 8, last.y + Math.max(80, H * 0.02)), t: [0, 1] });
+      // The line ends on top of the last card, where the Companion plants its flag.
+      if (finishCard) {
+        const f = rel(finishCard);
+        pts.push({ x: f.left + f.width / 2, y: f.top, t: [0, 1] });
+        stops.push({ el: finishEl, y: f.top - 70 });
+      } else {
+        const last = pts[pts.length - 1];
+        pts.push({ x: last.x, y: Math.min(H - 8, last.y + Math.max(80, H * 0.02)), t: [0, 1] });
+      }
 
       // Cubic segments with tangent handles: y never decreases along the path,
       // so a viewport line maps to exactly one point on it.
@@ -664,13 +742,23 @@
       line.style.strokeDashoffset = String(geo.total - L);
       const p = line.getPointAtLength(L);
       marker.setAttribute("transform", `translate(${p.x.toFixed(2)} ${p.y.toFixed(2)})`);
+      // The Companion faces the way it is travelling.
+      const ahead = line.getPointAtLength(Math.min(geo.total, L + 8));
+      if (Math.abs(ahead.x - p.x) > 0.6) marker.classList.toggle("is-left", ahead.x < p.x);
       const inside = geo.holes.some((h) => ((p.x - h.cx) / h.rx) ** 2 + ((p.y - h.cy) / h.ry) ** 2 < 0.55);
       marker.classList.toggle("is-hidden", reduced || L <= 0.5 || inside);
       geo.stops.forEach((s, i) => {
         const on = reduced || target >= s.y;
-        if (fromScroll === true && on !== s.el.classList.contains("is-reached")) sfx("star", { index: i, up: on });
+        if (fromScroll === true && on !== s.el.classList.contains("is-reached")) sfx("star", { index: i, up: on, last: i === geo.stops.length - 1 });
         s.el.classList.toggle("is-reached", on);
       });
+      // The Companion changes outfit at every stop it reaches.
+      const reachedCount = geo.stops.filter((s) => s.el.classList.contains("is-reached")).length;
+      // Home: it faces us, and grows a little as it lands on the last card.
+      const home = reachedCount === geo.stops.length;
+      marker.classList.toggle("is-home", home);
+      if (home) marker.classList.remove("is-left");
+      setPose(Math.min(POSES, Math.max(1, reachedCount)));
     }
 
     const rebuild = () => {
@@ -715,6 +803,7 @@
     const tilt = [0, -6, 5, -4, 7];
     let order = cards.map((_, i) => i);
     let busy = false;
+    let open = false; // pointer over the pile: the cards behind fan out a little
 
     function layout(animate) {
       order.forEach((idx, pos) => {
@@ -722,7 +811,7 @@
         card.style.zIndex = String(cards.length - pos);
         card.setAttribute("aria-hidden", String(pos !== 0));
         card.inert = pos !== 0;
-        const props = { x: 0, y: pos * 10, rotation: pos ? tilt[pos] : 0, scale: 1 - pos * 0.035, opacity: pos < 4 ? 1 : 0 };
+        const props = { x: 0, y: pos * 10, rotation: pos ? tilt[pos] * (open ? 1.7 : 1) : 0, scale: 1 - pos * 0.035, opacity: pos < 4 ? 1 : 0 };
         if (window.gsap && animate && !reduced) gsap.to(card, { ...props, duration: 0.6, ease: "power3.out" });
         else if (window.gsap) gsap.set(card, props);
         else card.style.transform = `translateY(${props.y}px) rotate(${props.rotation}deg) scale(${props.scale})`;
@@ -774,12 +863,16 @@
       if (e.key === "ArrowRight") (e.preventDefault(), go(1));
       if (e.key === "ArrowLeft") (e.preventDefault(), go(-1));
     });
+    if (CC.finePointer) {
+      deck.addEventListener("pointerenter", () => ((open = true), busy || layout(true)));
+      deck.addEventListener("pointerleave", () => ((open = false), busy || drag || layout(true)));
+    }
 
     // Pointer drag on the top card.
     let drag = null;
     deck.addEventListener("pointerdown", (e) => {
       const top = cards[order[0]];
-      if (busy || !top.contains(e.target) || !window.gsap) return;
+      if (busy || e.button || !top.contains(e.target)) return;
       drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, card: top, moved: false };
       top.setPointerCapture(e.pointerId);
     });
@@ -792,12 +885,13 @@
         return;
       }
       if (Math.abs(drag.dx) > 4) drag.moved = true;
-      gsap.set(drag.card, { x: drag.dx, rotation: drag.dx * 0.06 });
+      if (drag.moved && window.gsap) gsap.set(drag.card, { x: drag.dx, rotation: drag.dx * 0.06 });
     });
     const end = (e) => {
       if (!drag || e.pointerId !== drag.id) return;
-      const { dx, card } = drag;
+      const { dx, card, moved } = drag;
       drag = null;
+      if (!moved || !window.gsap) return;
       if (Math.abs(dx) > Math.min(120, deck.offsetWidth * 0.25)) go(1, dx, dx * 0.06);
       else gsap.to(card, { x: 0, rotation: 0, duration: 0.7, ease: "elastic.out(1, 0.5)" });
     };

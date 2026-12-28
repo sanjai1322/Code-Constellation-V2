@@ -1,505 +1,575 @@
-/* Code Constellation — "orbit" sound kit.
-   Every sound is synthesized with the Web Audio API: no audio files, nothing to licence.
+/* Code Constellation: sound.
+   Everything here is recorded, not generated: a felt piano, strings, harp and vibraphone, a quiet
+   church organ for the night sky, and our own clicks, pops and whooshes. It is mixed as one piece
+   in D major, so whatever a visitor touches fits the music that is playing.
 
-   - Off by default. When a visitor turns it on, the choice holds across pages for this
-     browser session and resumes on their next tap, click or key press (browsers only
-     allow audio to start from a user gesture).
-   - One musical palette: D major pentatonic, soft sine/FM bells, a shared reverb and a
-     limiter, so every sound sits in the same "space".
-   - Phones: starts from the tap on the toggle, respects the iOS silent switch and mixes
-     with the visitor's own music (audio session "ambient"), no hover sounds on touch.
-   - The context is suspended when sound is off, when the tab is hidden and on pagehide.
+   - Off by default. Nothing is downloaded before the visitor turns it on.
+   - The choice holds from page to page in this session, and the music goes on where it was.
+   - The music follows the place: by day it rolls along; in the flight through the stars it opens
+     into the night version of the same bars; behind the contact window it moves to the next room.
+   - No hover sounds on touch screens, none while scrolling. Silent when the tab is hidden.
 
-   Other scripts call window.CC.sfx(name, data); site.js defines a silent stub so calls
-   are safe before (or without) this file. */
+   Files: assets/sound/kit.mp3 (all small sounds in one file), day.mp3 and night.mp3 (loops).
+   Instruments: Versilian Community Sample Library and VSCO 2 Community Edition (free to use, CC0).
+   Other scripts call window.CC.sfx(name, data); site.js defines a silent stub so calls are safe
+   before (or without) this file. */
 (() => {
   const CC = (window.CC = window.CC || {});
   const btn = document.querySelector(".sound-toggle");
   const label = btn && btn.querySelector("span");
-  const KEY = "cc-sound";
+  const here = (document.currentScript && document.currentScript.src) || new URL("js/sound.js", document.baseURI).href;
   const DEBUG = /[?&]sfx-debug\b/.test(location.search);
   const store = {
-    get: () => {
+    get: (key) => {
       try {
-        return sessionStorage.getItem(KEY) === "1";
+        return sessionStorage.getItem(key);
       } catch {
-        return false;
+        return null;
       }
     },
-    set: (on) => {
+    set: (key, value) => {
       try {
-        if (on) sessionStorage.setItem(KEY, "1");
-        else sessionStorage.removeItem(KEY);
+        if (value === null) sessionStorage.removeItem(key);
+        else sessionStorage.setItem(key, value);
       } catch {}
     },
   };
+  const ON = "cc-sound";
+  const AT = "cc-sound-at";
+  let enabled = store.get(ON) === "1";
 
-  let ctx = null;
-  let bus = null;
-  let send = null;
-  let noiseBuf = null;
-  let enabled = store.get();
-  let unlocked = false;
-  let ambient = null;
-  let sparkleTimer = 0;
-  let suspendTimer = 0;
-  let starAt = 0;
-  const lastAt = {};
-
-  /* ---------- palette ---------- */
-  const STEPS = [0, 2, 4, 7, 9]; // major pentatonic
-  const note = (i, base = 293.66) => {
-    const o = Math.floor(i / 5);
-    const s = STEPS[((i % 5) + 5) % 5];
-    return base * 2 ** ((s + 12 * o) / 12);
+  /* ================= The files ================= */
+  // Where each sound sits in kit.mp3: [start, length] in seconds.
+  const KIT = {
+    tap0: [0.4, 0.26], tap1: [0.71, 0.26], tap2: [1.02, 0.26], tap3: [1.33, 0.26], tick0: [1.64, 0.12], tick1: [1.81, 0.12], tick2: [1.98, 0.12],
+    tick3: [2.15, 0.12], on: [2.32, 4.4], harpD4: [6.77, 2.1], harpA4: [8.92, 2.1], harpD5: [11.07, 2.1], harpA5: [13.22, 2.1], vibA4: [15.37, 3],
+    vibD5: [18.42, 3], vibFs5: [21.47, 3], vibB5: [24.52, 3], home: [27.57, 3.6], open: [31.22, 2.4], close: [33.67, 1.5], win: [35.22, 2.6],
+    leave: [37.87, 1.9], slide: [39.82, 0.95], card0: [40.82, 0.42], card1: [41.29, 0.42], card2: [41.76, 0.42], fly0: [42.23, 2], fly1: [44.28, 2],
+    fly2: [46.33, 2], farD5: [48.38, 3.7], farFs5: [52.13, 3.7], farB5: [55.88, 3.7], night: [59.63, 5.2], air: [64.98, 4], hi: [69.13, 1.2],
   };
-  const panFromX = (x) => (typeof x === "number" ? Math.max(-0.6, Math.min(0.6, (x / innerWidth) * 1.2 - 0.6)) : 0);
+  const LOOP = 15568 / 300; // 16 bars, a whole number of samples at 44.1 and at 48 kHz
+  const PRE = 0.35; // both loops carry a little of their other end, so there is no seam
+  const FROM = 0.2;
+  const bytes = {};
+  const sounds = {};
+  const load = (name) =>
+    bytes[name] ||
+    (bytes[name] = fetch(new URL(`../assets/sound/${name}.mp3?v=1`, here).href)
+      .then((r) => {
+        if (!r.ok) throw new Error(`${name}: ${r.status}`);
+        return r.arrayBuffer();
+      })
+      .catch((err) => {
+        delete bytes[name];
+        throw err;
+      }));
+  const decode = (name) =>
+    sounds[name] ||
+    (sounds[name] = load(name)
+      .then((b) => new Promise((ok, no) => ctx.decodeAudioData(b.slice(0), ok, no)))
+      .catch((err) => {
+        delete sounds[name];
+        throw err;
+      }));
 
-  /* ---------- graph ---------- */
-  function impulse(seconds, decay) {
-    const len = Math.round(ctx.sampleRate * seconds);
-    const buf = ctx.createBuffer(2, len, ctx.sampleRate);
-    for (let c = 0; c < 2; c++) {
-      const d = buf.getChannelData(c);
-      let lp = 0;
-      for (let i = 0; i < len; i++) {
-        lp += (Math.random() * 2 - 1 - lp) * 0.35; // gentle low-pass: a soft, dark room
-        d[i] = lp * (1 - i / len) ** decay;
-      }
-    }
-    return buf;
+  /* ================= The desk ================= */
+  let ctx = null;
+  let out, fx, bed, rest, duck, tone, dayFader, nightFader;
+  let kit = null;
+  let late = 0; // browsers cut the start of an mp3 differently: a click at 0.1 s tells us by how much
+  const dB = (x) => 10 ** (x / 20);
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+  const glide = (param, value, time, at = ctx.currentTime) => param.setTargetAtTime(value, at, time);
+  // From wherever it is now, in a straight (or even, for pitch) line.
+  function ramp(param, value, time, even) {
+    const t = ctx.currentTime;
+    const v = param.value;
+    param.cancelScheduledValues(t);
+    param.setValueAtTime(even ? Math.max(v, 0.0001) : v, t);
+    if (even) param.exponentialRampToValueAtTime(value, t + time);
+    else param.linearRampToValueAtTime(value, t + time);
   }
+
   function build() {
     if (ctx) return true;
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return false;
     try {
-      // iOS/Safari: respect the silent switch and mix with the visitor's own audio.
-      if (navigator.audioSession) navigator.audioSession.type = "ambient";
-    } catch {}
-    try {
       ctx = new AC({ latencyHint: "interactive" });
     } catch {
       return false;
     }
-    const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -18;
-    comp.knee.value = 12;
-    comp.ratio.value = 4;
-    comp.attack.value = 0.003;
-    comp.release.value = 0.25;
-    const master = ctx.createGain();
-    master.gain.value = 0.9;
-    bus = ctx.createGain();
-    bus.connect(comp).connect(master).connect(ctx.destination);
-    const verb = ctx.createConvolver();
-    verb.buffer = impulse(2.6, 2.6);
-    send = ctx.createGain();
-    send.gain.value = 0.9;
-    send.connect(verb).connect(bus);
-    if (DEBUG) CC.__audio = { ctx, bus };
-    noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-    const nd = noiseBuf.getChannelData(0);
-    for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    const fader = (value, to) => {
+      const g = ctx.createGain();
+      g.gain.value = value;
+      g.connect(to);
+      return g;
+    };
+    out = fader(1, ctx.destination);
+    fx = fader(1, out);
+    tone = ctx.createBiquadFilter();
+    tone.type = "lowpass";
+    tone.frequency.value = 18000;
+    tone.Q.value = 0.2;
+    tone.connect(out);
+    duck = fader(1, tone);
+    rest = fader(1, duck);
+    bed = fader(0, rest);
+    dayFader = fader(1, bed);
+    nightFader = fader(0, bed);
+    if (DEBUG) CC.__audio = { ctx, out, music: () => music, night: () => night };
     return true;
   }
   async function wake() {
     if (!build()) return false;
-    clearTimeout(suspendTimer);
+    clearTimeout(sleeping);
+    try {
+      // The visitor asked for sound, so on iPhone it plays even with the ring switch off.
+      if (navigator.audioSession) navigator.audioSession.type = enabled ? "playback" : "ambient";
+    } catch {}
     if (ctx.state !== "running") {
       try {
-        await ctx.resume();
+        await Promise.race([ctx.resume(), wait(900)]);
       } catch {}
     }
-    unlocked = ctx.state === "running";
-    return unlocked;
+    return ctx.state === "running";
+  }
+  async function ready() {
+    if (kit) return;
+    const buffer = await decode("kit");
+    const d = buffer.getChannelData(0);
+    let top = 0;
+    let at = 0;
+    for (let i = 0; i < buffer.sampleRate * 0.3; i++) {
+      const v = Math.abs(d[i]);
+      if (v > top) {
+        top = v;
+        at = i;
+      }
+    }
+    late = at / buffer.sampleRate - 0.1;
+    kit = buffer;
   }
 
-  /* A voice: gain envelope -> pan -> dry bus + reverb send. Disconnects itself. */
-  function voice({ peak = 0.05, attack = 0.004, decay = 0.4, pan = 0, wet = 0.4, at = 0 }) {
-    const t = ctx.currentTime + 0.005 + at;
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(peak, t + attack);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay);
-    let tail = g;
-    if (ctx.createStereoPanner && pan) {
-      const p = ctx.createStereoPanner();
-      p.pan.value = pan;
-      g.connect(p);
-      tail = p;
-    }
-    tail.connect(bus);
-    const w = ctx.createGain();
-    w.gain.value = wet;
-    tail.connect(w).connect(send);
-    const end = t + attack + decay + 0.05;
-    const nodes = [g, w, tail];
-    const done = () => nodes.forEach((n) => n.disconnect());
-    return { input: g, t, end, done };
-  }
-  function osc(v, type, freq, { glideTo, glideTime = 0.1, detune = 0 } = {}) {
-    const o = ctx.createOscillator();
-    o.type = type;
-    o.frequency.setValueAtTime(freq, v.t);
-    if (glideTo) o.frequency.exponentialRampToValueAtTime(glideTo, v.t + glideTime);
-    o.detune.value = detune;
-    o.connect(v.input);
-    o.start(v.t);
-    o.stop(v.end);
-    o.onended = () => {
-      o.disconnect();
-      v.done();
-    };
-    return o;
-  }
-  /* FM bell: glassy when ratio is slightly inharmonic. */
-  function bell(freq, { peak = 0.05, decay = 1.2, ratio = 2, index = 1.6, pan = 0, wet = 0.55, at = 0 } = {}) {
-    const v = voice({ peak, attack: 0.004, decay, pan, wet, at });
-    const car = osc(v, "sine", freq);
-    const mod = ctx.createOscillator();
-    const mg = ctx.createGain();
-    mod.frequency.value = freq * ratio;
-    mg.gain.setValueAtTime(freq * index, v.t);
-    mg.gain.exponentialRampToValueAtTime(1, v.t + decay * 0.6);
-    mod.connect(mg).connect(car.frequency);
-    mod.start(v.t);
-    mod.stop(v.end);
-    mod.onended = () => {
-      mod.disconnect();
-      mg.disconnect();
-    };
-  }
-  function noise({ peak = 0.06, attack = 0.01, decay = 0.3, type = "bandpass", from = 800, to = 800, q = 1, pan = 0, panTo, wet = 0.3, at = 0 }) {
-    const v = voice({ peak, attack, decay, pan, wet, at });
+  /* ================= One sound ================= */
+  function hit(name, { gain = 0, rate = 1, pan = 0, panTo, at = 0, dark } = {}) {
+    const [start, length] = KIT[name];
+    const t = ctx.currentTime + 0.003 + at;
     const src = ctx.createBufferSource();
-    src.buffer = noiseBuf;
-    src.loop = true;
-    const f = ctx.createBiquadFilter();
-    f.type = type;
-    f.Q.value = q;
-    f.frequency.setValueAtTime(from, v.t);
-    f.frequency.exponentialRampToValueAtTime(to, v.t + attack + decay);
-    let head = f;
-    if (panTo !== undefined && ctx.createStereoPanner) {
-      const p = ctx.createStereoPanner();
-      p.pan.setValueAtTime(pan, v.t);
-      p.pan.linearRampToValueAtTime(panTo, v.t + attack + decay);
-      f.connect(p);
-      head = p;
-    }
-    src.connect(f);
-    head.connect(v.input);
-    src.start(v.t, Math.random() * 0.5);
-    src.stop(v.end);
-    src.onended = () => {
-      src.disconnect();
-      f.disconnect();
-      if (head !== f) head.disconnect();
-      v.done();
+    src.buffer = kit;
+    src.playbackRate.value = rate;
+    const nodes = [src];
+    const add = (node) => {
+      nodes[nodes.length - 1].connect(node);
+      nodes.push(node);
+      return node;
     };
+    if (dark) {
+      const f = add(ctx.createBiquadFilter());
+      f.type = "lowpass";
+      f.frequency.value = dark;
+      f.Q.value = 0.2;
+    }
+    add(ctx.createGain()).gain.value = dB(gain);
+    if (ctx.createStereoPanner && (pan || panTo !== undefined)) {
+      const p = add(ctx.createStereoPanner());
+      p.pan.setValueAtTime(pan, t);
+      if (panTo !== undefined) p.pan.linearRampToValueAtTime(panTo, t + 1);
+    }
+    nodes[nodes.length - 1].connect(fx);
+    src.start(t, start + late, length);
+    src.onended = () => nodes.forEach((n) => n.disconnect());
   }
+  // Never the same take twice in a row.
+  const last = {};
+  const take = (name, count) => {
+    let i = Math.floor(Math.random() * count);
+    if (i === last[name]) i = (i + 1) % count;
+    last[name] = i;
+    return name + i;
+  };
+  const about = (v, by) => v + (Math.random() * 2 - 1) * by;
+  const side = (x) => (typeof x === "number" ? clamp((x / innerWidth) * 1.1 - 0.55, -0.55, 0.55) : 0);
 
-  /* ---------- the kit ---------- */
-  const KIT = {
-    // pointer hover on anything interactive (mouse only)
-    tick: ({ x } = {}) => {
-      const v = voice({ peak: 0.014, attack: 0.002, decay: 0.045, pan: panFromX(x), wet: 0.08 });
-      osc(v, "sine", 2400 + Math.random() * 400);
-    },
-    // tap / click / Enter on an interactive element
-    tap: ({ x } = {}) => {
-      const f = note(10 + Math.floor(Math.random() * 3));
-      const v = voice({ peak: 0.03, attack: 0.003, decay: 0.16, pan: panFromX(x), wet: 0.25 });
-      osc(v, "triangle", f * 1.02, { glideTo: f, glideTime: 0.05 });
-    },
-    // page transition: air rushing past as the curtain closes
+  // Recorded notes; the ones in between are the nearest recording, a little faster or slower.
+  const NOTES = {
+    harp: { 62: "harpD4", 69: "harpA4", 74: "harpD5", 81: "harpA5" },
+    vibes: { 69: "vibA4", 74: "vibD5", 78: "vibFs5", 83: "vibB5" },
+    far: { 74: "farD5", 78: "farFs5", 83: "farB5" },
+  };
+  const SCALE = [62, 64, 66, 69, 71, 74, 76, 78, 81, 83, 86, 88]; // D major without the two notes that can clash
+  function note(who, midi, opt = {}) {
+    const near = Object.keys(NOTES[who]).reduce((a, b) => (Math.abs(b - midi) < Math.abs(a - midi) ? b : a));
+    hit(NOTES[who][near], { ...opt, rate: 2 ** ((midi - near) / 12) });
+  }
+  // The music makes a little room for something important.
+  function dip(amount, hold) {
+    const t = ctx.currentTime;
+    duck.gain.cancelScheduledValues(t);
+    glide(duck.gain, dB(-amount), 0.05, t);
+    glide(duck.gain, 1, 0.45, t + hold);
+  }
+  const buzz = (ms) => navigator.vibrate && matchMedia("(pointer: coarse)").matches && navigator.vibrate(ms);
+
+  /* ================= What plays when ================= */
+  let runAt = 0;
+  let airAt = -9;
+  let farAt = -9;
+  const FLIGHT = [74, 76, 78, 81, 83, 86, 83, 81, 78, 76, 74, 78, 81, 83, 86, 88, 86, 83, 81, 78]; // the notes the websites sing as they pass
+  const PLAY = {
+    // pointer over something you can press (mouse only)
+    tick: ({ x } = {}) => hit(take("tick", 4), { gain: -21, rate: about(1, 0.05), pan: side(x) }),
+    tap: ({ x } = {}) => hit(take("tap", 4), { gain: -13, rate: about(1, 0.025), pan: side(x) }),
+    toggle: ({ on } = {}) => hit(take("tap", 4), { gain: -12, rate: on ? 1.19 : 0.84 }),
+    // the curtain closes over the page and the music leaves with it
     leave: () => {
-      noise({ peak: 0.09, attack: 0.28, decay: 0.42, from: 260, to: 2800, q: 0.8, pan: -0.5, panTo: 0.5, wet: 0.35 });
-      bell(note(12), { peak: 0.02, decay: 1.1, ratio: 3.01, at: 0.42, wet: 0.8 });
+      hit("leave", { gain: -11, pan: -0.25, panTo: 0.3 });
+      ramp(bed.gain, 0, 0.75);
     },
-    // carousel: a glassy note per project as it settles, plus the glide
-    glass: ({ index = 0 } = {}) => {
-      noise({ peak: 0.035, attack: 0.08, decay: 0.32, from: 1800, to: 500, q: 0.7, pan: 0.3, panTo: -0.3, wet: 0.2 });
-      bell(note(8 + index), { peak: 0.045, decay: 1.5, ratio: 3.01, index: 1.2, wet: 0.6, at: 0.12 });
-      if (navigator.vibrate && matchMedia("(pointer: coarse)").matches) navigator.vibrate(6);
+    // the big screen: the next website slides in, and settles on its own note
+    slide: ({ index = 0, dir = 1, quick } = {}) => {
+      hit("slide", { gain: quick ? -17 : -15, rate: quick ? 1.25 : 1, pan: 0.35 * dir, panTo: -0.35 * dir });
+      note("vibes", SCALE[3 + (index % 7)], { gain: -6, at: quick ? 0.16 : 0.5 });
+      buzz(6);
     },
-    reveal: ({ on } = {}) => {
-      if (on) {
-        noise({ peak: 0.04, attack: 0.2, decay: 0.3, from: 500, to: 3000, q: 0.6, wet: 0.4 });
-        bell(note(14), { peak: 0.03, decay: 1.4, ratio: 2, wet: 0.7, at: 0.12 });
-      } else {
-        bell(note(9), { peak: 0.025, decay: 0.8, ratio: 2, wet: 0.5 });
-      }
-    },
-    // services: each star rings as the line reaches it; fast scrolling plays an arpeggio
-    star: ({ index = 0, up = true } = {}) => {
+    // the flight: a website comes past, close by. Slowly, each one has its own rush of air; in a
+    // fast flight they become one soft run of notes over the wind.
+    fly: ({ index = 0, pan = 0 } = {}) => {
       const now = ctx.currentTime;
-      starAt = Math.max(now, starAt) + 0.09;
-      const at = starAt - now - 0.09;
-      if (up) {
-        bell(note(7 + index), { peak: 0.05, decay: 1.8, ratio: 2, index: 1.4, wet: 0.7, at, pan: index % 2 ? 0.25 : -0.25 });
-        bell(note(7 + index) * 2, { peak: 0.008, decay: 0.9, ratio: 3.01, wet: 0.9, at: at + 0.02 });
-      } else {
-        bell(note(2 + index), { peak: 0.022, decay: 0.9, ratio: 2, wet: 0.6, at });
+      const slow = clamp((now - farAt - 0.12) / 0.6);
+      farAt = now;
+      if (now - airAt > 0.8) {
+        airAt = now;
+        hit(take("fly", 3), { gain: -20 + 4 * slow, rate: about(1, 0.06), pan: pan * 0.3, panTo: clamp(pan * 1.6, -0.9, 0.9) });
       }
+      note("far", FLIGHT[index % FLIGHT.length], { gain: -18 + 7 * slow, at: 0.2 * slow, pan: pan * 0.45 });
     },
-    // proof deck: a card flicked away
+    // pointing at one star in the sky
+    point: ({ index = 0, pan = 0 } = {}) => note("far", FLIGHT[index % FLIGHT.length], { gain: -13, pan: pan * 0.6 }),
+    // a stop on a line lights up; fast scrolling turns them into a run
+    star: ({ index = 0, up = true, last: home } = {}) => {
+      const now = ctx.currentTime;
+      const at = Math.max(0, runAt - now);
+      runAt = now + at + 0.1;
+      if (up && home) {
+        hit("home", { gain: -8, at });
+        dip(4, 1.3);
+      } else if (up) {
+        note("vibes", SCALE[Math.min(SCALE.length - 1, 3 + index)], { gain: -2, at, pan: index % 2 ? 0.22 : -0.22 });
+        dip(2.5, 0.35);
+      } else note("vibes", SCALE[Math.min(SCALE.length - 1, 1 + index)], { gain: -14, at, dark: 1100 });
+    },
     card: ({ dir = 1 } = {}) => {
-      noise({ peak: 0.07, attack: 0.004, decay: 0.07, type: "highpass", from: 2600, to: 2200, q: 0.5, pan: dir > 0 ? 0.3 : -0.3, wet: 0.15 });
-      const v = voice({ peak: 0.05, attack: 0.003, decay: 0.12, wet: 0.1 });
-      osc(v, "sine", 150, { glideTo: 85, glideTime: 0.1 });
-      if (navigator.vibrate && matchMedia("(pointer: coarse)").matches) navigator.vibrate(8);
+      hit(take("card", 3), { gain: -8, rate: about(1, 0.03), pan: 0.12 * dir, panTo: 0.5 * dir });
+      buzz(8);
     },
-    expand: () => {
-      bell(note(9), { peak: 0.03, decay: 0.45, ratio: 2, index: 0.8, wet: 0.35 });
-      bell(note(11), { peak: 0.03, decay: 0.6, ratio: 2, index: 0.8, wet: 0.4, at: 0.07 });
-    },
-    collapse: () => {
-      bell(note(11), { peak: 0.025, decay: 0.4, ratio: 2, index: 0.8, wet: 0.3 });
-      bell(note(8), { peak: 0.025, decay: 0.5, ratio: 2, index: 0.8, wet: 0.35, at: 0.07 });
-    },
+    expand: () => [69, 74].forEach((n, i) => note("harp", n, { gain: -12, at: 0.02 + i * 0.085 })),
+    collapse: () => [74, 69].forEach((n, i) => note("harp", n, { gain: -15, at: 0.02 + i * 0.085, dark: 2400 })),
+    filter: ({ index = 0 } = {}) => note("harp", SCALE[2 + (index % 8)], { gain: -11, at: 0.02 }),
     open: () => {
-      const v = voice({ peak: 0.05, attack: 0.006, decay: 0.18, wet: 0.3 });
-      osc(v, "sine", 420, { glideTo: 760, glideTime: 0.09 });
-      bell(note(12), { peak: 0.025, decay: 1.2, ratio: 3.01, wet: 0.75, at: 0.08 });
+      hit("open", { gain: -10 });
+      ramp(tone.frequency, 620, 0.35, true);
     },
     close: () => {
-      const v = voice({ peak: 0.04, attack: 0.006, decay: 0.16, wet: 0.25 });
-      osc(v, "sine", 700, { glideTo: 360, glideTime: 0.1 });
+      hit("close", { gain: -11 });
+      ramp(tone.frequency, 18000, 1.1, true);
     },
     success: () => {
-      bell(note(10), { peak: 0.035, decay: 0.8, ratio: 2, wet: 0.5 });
-      bell(note(12), { peak: 0.035, decay: 1.2, ratio: 2, wet: 0.6, at: 0.09 });
-      bell(note(15), { peak: 0.02, decay: 1.4, ratio: 3.01, wet: 0.8, at: 0.18 });
+      hit("win", { gain: -9 });
+      dip(2.5, 0.8);
     },
-    filter: ({ index = 0 } = {}) => bell(note(8 + index), { peak: 0.03, decay: 0.5, ratio: 2, index: 0.9, wet: 0.35 }),
-    // the mascot says hi: two quick rising chirps and a sparkle
-    hi: () => {
-      [
-        [620, 980, 0],
-        [820, 1260, 0.14],
-      ].forEach(([a, b, at]) => {
-        const v = voice({ peak: 0.07, attack: 0.01, decay: 0.16, wet: 0.3, at });
-        const o = osc(v, "sine", a, { glideTo: b, glideTime: 0.12 });
-        const lfo = ctx.createOscillator();
-        const depth = ctx.createGain();
-        lfo.frequency.value = 28;
-        depth.gain.value = 18;
-        lfo.connect(depth).connect(o.frequency);
-        lfo.start(v.t);
-        lfo.stop(v.end);
-        lfo.onended = () => {
-          lfo.disconnect();
-          depth.disconnect();
-        };
-      });
-      bell(note(16), { peak: 0.018, decay: 1, ratio: 3.01, wet: 0.9, at: 0.3 });
-    },
-    // the hero boards being painted on (only heard if sound is already running)
-    scribble: () => {
-      for (let i = 0; i < 5; i++) noise({ peak: 0.018, attack: 0.03, decay: 0.12, from: 1600 + i * 120, to: 2200, q: 2.5, wet: 0.1, at: i * 0.2, pan: -0.3 + i * 0.15 });
-    },
-    toggle: ({ on } = {}) => {
-      const v = voice({ peak: 0.025, attack: 0.003, decay: 0.08, wet: 0.15 });
-      osc(v, "sine", on ? 1400 : 980);
-    },
-    "power-on": () => {
-      [0, 2, 4, 7].forEach((i, k) => {
-        const v = voice({ peak: 0.03, attack: 0.25 + k * 0.05, decay: 1.6, wet: 0.8, at: k * 0.06, pan: (k - 1.5) * 0.3 });
-        osc(v, "sine", note(5 + i));
-      });
-      bell(note(14), { peak: 0.02, decay: 1.8, ratio: 3.01, wet: 0.9, at: 0.35 });
-    },
-    "power-off": () => {
-      bell(note(9), { peak: 0.03, decay: 0.6, ratio: 2, wet: 0.5 });
-      bell(note(5), { peak: 0.03, decay: 0.9, ratio: 2, wet: 0.6, at: 0.1 });
-    },
+    hi: () => hit("hi", { gain: -9 }),
+    "power-on": () => hit("on", { gain: -7 }),
+    "power-off": () => [69, 62].forEach((n, i) => note("harp", n, { gain: -9, at: i * 0.12 })),
   };
-  // Minimum gap between repeats of the same sound (seconds).
-  const GAP = { tick: 0.045, tap: 0.06, glass: 0.12, card: 0.1, filter: 0.08, toggle: 0.05, leave: 0.5, scribble: 2 };
-
-  function play(name, data = {}) {
-    const fn = KIT[name];
-    if (!fn || !ctx || ctx.state !== "running") return;
+  // Shortest time between two of the same (seconds).
+  const GAP = { tick: 0.09, tap: 0.06, slide: 0.12, fly: 0.1, point: 0.12, card: 0.1, filter: 0.08, toggle: 0.06, leave: 0.6, open: 0.2, close: 0.2 };
+  const before = {};
+  function play(name, data) {
+    if (!PLAY[name] || !kit || ctx.state !== "running") return;
     const now = ctx.currentTime;
-    if (now - (lastAt[name] || -1) < (GAP[name] || 0.02)) return;
-    lastAt[name] = now;
+    if (now - (before[name] === undefined ? -9 : before[name]) < (GAP[name] || 0.02)) return;
+    before[name] = now;
     try {
-      fn(data);
+      PLAY[name](data);
     } catch (err) {
       if (DEBUG) console.error("sfx", name, err);
     }
   }
 
-  /* ---------- ambient: an open-fifth pad and the odd twinkling star ---------- */
-  function startAmbient() {
-    if (!ctx || ambient) return;
-    const t = ctx.currentTime;
-    const out = ctx.createGain();
-    out.gain.setValueAtTime(0.0001, t);
-    out.gain.exponentialRampToValueAtTime(0.03, t + 2.5);
-    const lp = ctx.createBiquadFilter();
-    lp.type = "lowpass";
-    lp.frequency.value = 760;
-    lp.Q.value = 0.6;
-    const lfo = ctx.createOscillator();
-    const lfoDepth = ctx.createGain();
-    lfo.frequency.value = 0.045;
-    lfoDepth.gain.value = 280;
-    lfo.connect(lfoDepth).connect(lp.frequency);
-    lfo.start();
-    lp.connect(out);
-    out.connect(bus);
-    const wet = ctx.createGain();
-    wet.gain.value = 0.5;
-    out.connect(wet).connect(send);
-    const oscs = [
-      [146.83, "sine", -4],
-      [146.83, "sine", 5],
-      [220, "triangle", 3],
-      [329.63, "sine", -6],
-    ].map(([f, type, det]) => {
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.type = type;
-      o.frequency.value = f;
-      o.detune.value = det;
-      g.gain.value = type === "triangle" ? 0.18 : 0.32;
-      o.connect(g).connect(lp);
-      o.start();
-      return o;
-    });
-    ambient = { out, nodes: [...oscs, lfo], extra: [lp, lfoDepth, wet] };
-    scheduleSparkle();
+  /* ================= The music ================= */
+  let music = null; // { t, at, sources }
+  function loop(buffer, to, when, at) {
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.loop = true;
+    src.loopStart = FROM;
+    src.loopEnd = FROM + LOOP;
+    src.connect(to);
+    src.start(when, FROM + ((at + PRE - FROM + late + LOOP) % LOOP));
+    music.sources.push(src);
   }
-  function stopAmbient() {
-    clearTimeout(sparkleTimer);
-    if (!ambient || !ctx) return;
-    const a = ambient;
-    ambient = null;
-    const t = ctx.currentTime;
-    a.out.gain.cancelScheduledValues(t);
-    a.out.gain.setValueAtTime(Math.max(a.out.gain.value, 0.0001), t);
-    a.out.gain.exponentialRampToValueAtTime(0.0001, t + 0.8);
-    setTimeout(() => {
-      a.nodes.forEach((n) => {
-        try {
-          n.stop();
-        } catch {}
-        n.disconnect();
-      });
-      a.extra.forEach((n) => n.disconnect());
-      a.out.disconnect();
-    }, 900);
-  }
-  function scheduleSparkle() {
-    clearTimeout(sparkleTimer);
-    sparkleTimer = setTimeout(() => {
-      if (enabled && ambient && !document.hidden && ctx.state === "running") {
-        bell(note(12 + Math.floor(Math.random() * 5)), { peak: 0.012 + Math.random() * 0.008, decay: 1.6, ratio: 3.01, index: 1, wet: 0.95, pan: Math.random() * 1.4 - 0.7 });
+  const position = (t = ctx.currentTime) => (music ? (((music.at + t - music.t) % LOOP) + LOOP) % LOOP : 0);
+  async function startMusic({ at = 0, from = 0, fade = 2 } = {}) {
+    if (music) return;
+    const mine = (music = { t: 0, at, sources: [] });
+    try {
+      const day = await decode("day");
+      if (!enabled || music !== mine) return;
+      mine.t = Math.max(ctx.currentTime + 0.05, from);
+      loop(day, dayFader, mine.t, at);
+      bed.gain.cancelScheduledValues(ctx.currentTime);
+      bed.gain.setValueAtTime(0, ctx.currentTime);
+      bed.gain.setValueAtTime(0, mine.t);
+      bed.gain.linearRampToValueAtTime(LEVEL, mine.t + fade);
+      // Whoever stays longer hears it step back a little.
+      rest.gain.cancelScheduledValues(ctx.currentTime);
+      rest.gain.setValueAtTime(1, ctx.currentTime);
+      glide(rest.gain, dB(-3), 25, mine.t + 100);
+      if (sky) {
+        const night = await decode("night");
+        if (!enabled || music !== mine) return;
+        const t = Math.max(ctx.currentTime + 0.05, mine.t);
+        loop(night, nightFader, t, position(t));
+        look(true);
       }
-      if (ambient) scheduleSparkle();
-    }, 3500 + Math.random() * 5000);
+    } catch (err) {
+      if (music === mine) music = null;
+      if (DEBUG) console.error("music", err);
+    }
   }
+  function stopMusic(time) {
+    if (!music) return;
+    const { sources } = music;
+    music = null;
+    ramp(bed.gain, 0, time);
+    setTimeout(() => {
+      sources.forEach((s) => {
+        try {
+          s.stop();
+        } catch {}
+        s.disconnect();
+      });
+    }, time * 1000 + 80);
+  }
+  const LEVEL = dB(-7);
 
-  /* ---------- on / off ---------- */
-  function render() {
+  /* ================= The music follows the place ================= */
+  const sky = document.querySelector(".sky");
+  let night = 0;
+  let swellAt = -99;
+  let wind = null;
+  let calm = 0;
+  let scrollAt = 0;
+  let scrollY0 = scrollY;
+  function look(now) {
+    if (!sky || !ctx || !music) return;
+    const r = sky.getBoundingClientRect();
+    const seen = (Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) / innerHeight;
+    const n = clamp((seen - 0.3) / 0.5);
+    if (Math.abs(n - night) < 0.01 && now !== true) return;
+    const falling = night < 0.5 && n >= 0.5;
+    night = n;
+    glide(dayFader.gain, Math.cos((n * Math.PI) / 2), 0.55);
+    glide(nightFader.gain, Math.sin((n * Math.PI) / 2), 0.55);
+    if (falling && kit && ctx.currentTime - swellAt > 45 && ctx.state === "running") {
+      swellAt = ctx.currentTime;
+      hit("night", { gain: -15 });
+    }
+  }
+  // In the flight the air moves with the speed of the scrolling.
+  function blow(speed) {
+    if (!kit || ctx.state !== "running") return;
+    if (!wind) {
+      if (night < 0.5) return;
+      const src = ctx.createBufferSource();
+      const g = ctx.createGain();
+      src.buffer = kit;
+      src.loop = true;
+      src.loopStart = KIT.air[0] + late;
+      src.loopEnd = src.loopStart + KIT.air[1];
+      g.gain.value = 0;
+      src.connect(g).connect(fx);
+      src.start(0, src.loopStart);
+      wind = { src, g };
+    }
+    const s = clamp(speed / 3) * night;
+    const t = ctx.currentTime;
+    wind.g.gain.cancelScheduledValues(t);
+    glide(wind.g.gain, s * dB(-21), 0.18, t);
+    glide(wind.g.gain, 0, 0.45, t + 0.14);
+    glide(wind.src.playbackRate, 0.85 + 0.3 * s, 0.2, t);
+    clearTimeout(calm);
+    calm = setTimeout(() => {
+      if (!wind) return;
+      wind.src.stop();
+      wind.g.disconnect();
+      wind = null;
+    }, 6000);
+  }
+  addEventListener(
+    "scroll",
+    () => {
+      const t = performance.now();
+      const speed = Math.abs(scrollY - scrollY0) / Math.max(8, t - scrollAt);
+      scrollY0 = scrollY;
+      scrollAt = t;
+      if (!enabled || !ctx) return;
+      look();
+      if (sky && night > 0.05) blow(speed);
+    },
+    { passive: true },
+  );
+
+  /* ================= On and off ================= */
+  let sleeping = 0;
+  function render(text) {
     if (!btn) return;
     btn.setAttribute("aria-pressed", String(enabled));
-    if (label) label.textContent = enabled ? "Sound on" : "Sound off";
+    if (label) label.textContent = text || (enabled ? "Sound on" : "Sound off");
     btn.title = enabled ? "Turn sound off" : "Turn sound on";
   }
   async function turnOn() {
     enabled = true;
-    store.set(true);
+    store.set(ON, "1");
     render();
-    if (!(await wake())) {
+    try {
+      if (!(await wake())) throw new Error("no sound here");
+      await ready();
+    } catch (err) {
+      if (DEBUG) console.error(err);
       enabled = false;
-      store.set(false);
-      if (label) label.textContent = "Sound unavailable";
-      btn && btn.setAttribute("aria-pressed", "false");
+      store.set(ON, null);
+      render("Sound unavailable");
       return;
     }
+    if (!enabled) return;
     play("power-on");
-    startAmbient();
+    startMusic({ from: ctx.currentTime + 1.45, fade: 0.6 }); // the piano answers the five notes
   }
   function turnOff() {
     play("power-off");
     enabled = false;
-    store.set(false);
+    store.set(ON, null);
+    store.set(AT, null);
     render();
-    stopAmbient();
-    clearTimeout(suspendTimer);
-    suspendTimer = setTimeout(() => {
-      if (!enabled && ctx && ctx.state === "running") ctx.suspend();
-    }, 1600);
+    stopMusic(1.2);
+    sleep(2400);
   }
-  btn?.addEventListener("click", () => (enabled ? turnOff() : turnOn()));
+  function sleep(ms) {
+    clearTimeout(sleeping);
+    sleeping = setTimeout(() => {
+      if (ctx && ctx.state === "running" && (!enabled || document.hidden)) ctx.suspend();
+    }, ms);
+  }
+  if (btn) {
+    btn.addEventListener("click", () => (enabled ? turnOff() : turnOn()));
+    // A head start: the small sounds are on their way before the button is pressed.
+    const early = () => load("kit").catch(() => {});
+    ["pointerenter", "pointerdown", "focus"].forEach((ev) => btn.addEventListener(ev, early, { once: true, passive: true }));
+  }
   render();
 
-  // Sound was switched on earlier in this session: resume on the first gesture here.
-  const unlock = async () => {
-    if (!enabled || unlocked) return;
-    if (await wake()) startAmbient();
-  };
-  ["pointerup", "touchend", "keydown"].forEach((ev) => addEventListener(ev, unlock, { passive: true }));
-
-  /* ---------- public API ---------- */
-  CC.sfx = (name, data = {}) => {
-    if (data.force && !enabled) {
-      // An explicit "say hi" works even with sound off: it is the visitor's own action.
-      wake().then((ok) => ok && play(name, data));
-      return;
-    }
+  // Sound was on when this page opened: go on where the music was. Some browsers want one
+  // tap, click or key press on every new page first.
+  let going = false;
+  async function goOn() {
+    if (!enabled || going) return;
+    going = true;
+    try {
+      if (await wake()) {
+        await ready();
+        if (enabled) startMusic({ at: Number(store.get(AT)) || 0, fade: 1.8 });
+        return;
+      }
+    } catch {}
+    going = false;
+  }
+  if (enabled) goOn();
+  const nudge = () => {
     if (!enabled) return;
-    play(name, data);
+    if (!music) goOn();
+    else if (ctx.state !== "running") wake(); // after a phone call, for example
+  };
+  ["pointerup", "touchend", "keydown"].forEach((ev) => addEventListener(ev, nudge, { passive: true }));
+
+  document.addEventListener("visibilitychange", () => {
+    if (!ctx) return;
+    if (document.hidden) {
+      if (music) glide(bed.gain, 0, 0.06);
+      sleep(300);
+    } else if (enabled) {
+      wake().then((ok) => {
+        if (ok && music) ramp(bed.gain, LEVEL, 0.8);
+      });
+    }
+  });
+  addEventListener("pagehide", () => {
+    if (!ctx) return;
+    if (enabled && music && music.t) store.set(AT, position().toFixed(2));
+    if (ctx.state === "running") ctx.suspend();
+  });
+  addEventListener("pageshow", (e) => {
+    if (!e.persisted) return;
+    enabled = store.get(ON) === "1";
+    render();
+    if (!ctx) return;
+    if (enabled && music) wake().then((ok) => ok && ramp(bed.gain, LEVEL, 0.8));
+    else if (!enabled) stopMusic(0.1);
+  });
+
+  /* ================= For the other scripts ================= */
+  CC.sfx = (name, data = {}) => {
+    if (enabled) return play(name, data);
+    // Something the visitor asked for by hand may speak even when sound is off.
+    if (data.force)
+      wake()
+        .then((ok) => ok && ready())
+        .then(() => {
+          play(name, data);
+          sleep(3000);
+        })
+        .catch(() => {});
   };
 
-  /* ---------- interface sounds: hover (mouse only), tap, keyboard ---------- */
-  const HOVER = "a[href], button, summary, [role='button'], .team-card, .glass-stage, .filter-chip";
-  let hoverEl = null;
+  /* ================= Pointer and keys ================= */
+  const PRESS = "a[href], button, summary, [role='button']";
+  const OWN = ".sound-toggle, .motion-toggle, [data-deck]"; // these have a sound of their own
+  let over = null;
+  let moved = 0;
+  addEventListener("pointermove", (e) => e.pointerType === "mouse" && (moved = performance.now()), { passive: true });
   document.addEventListener(
     "pointerover",
     (e) => {
       if (e.pointerType !== "mouse" || !enabled) return;
-      const el = e.target.closest(HOVER);
-      if (el === hoverEl) return;
-      hoverEl = el;
-      if (el) play("tick", { x: e.clientX });
+      const el = e.target.closest(PRESS);
+      if (el === over) return;
+      over = el;
+      // Only when the pointer goes to it, not when the page scrolls under the pointer.
+      const t = performance.now();
+      if (el && t - scrollAt > 180 && t - moved < 120) play("tick", { x: e.clientX });
     },
     { passive: true },
   );
+  const press = (e) => {
+    const el = e.target.closest && e.target.closest(PRESS);
+    if (el && !el.closest(OWN)) play("tap", { x: e.clientX });
+  };
+  let by = "";
   document.addEventListener(
     "pointerdown",
     (e) => {
-      if (!enabled) return;
-      const el = e.target.closest("a[href], button, summary, [role='button']");
-      if (!el || el.closest(".sound-toggle")) return;
-      play("tap", { x: e.clientX });
+      by = e.pointerType;
+      if (enabled && by === "mouse" && !e.button) press(e);
     },
     { passive: true },
   );
+  // On touch a press can also be the start of a scroll, so wait for the real tap.
+  document.addEventListener("click", (e) => enabled && e.detail > 0 && by !== "mouse" && press(e), { passive: true, capture: true });
   document.addEventListener("keydown", (e) => {
-    if (!enabled || (e.key !== "Enter" && e.key !== " ")) return;
+    if (!enabled || e.repeat || (e.key !== "Enter" && e.key !== " ")) return;
     const el = document.activeElement;
-    if (el && el.matches && el.matches("a[href], button, summary") && !el.closest(".sound-toggle")) play("tap", {});
-  });
-
-  /* ---------- lifecycle ---------- */
-  document.addEventListener("visibilitychange", () => {
-    if (!ctx) return;
-    if (document.hidden) ctx.suspend();
-    else if (enabled && unlocked) ctx.resume();
-  });
-  addEventListener("pagehide", () => {
-    stopAmbient();
-    if (ctx && ctx.state === "running") ctx.suspend();
-    unlocked = false;
-  });
-  addEventListener("pageshow", (e) => {
-    if (!e.persisted) return;
-    enabled = store.get();
-    render();
+    if (el && el.matches && el.matches(PRESS) && !el.closest(OWN)) play("tap", {});
   });
 })();

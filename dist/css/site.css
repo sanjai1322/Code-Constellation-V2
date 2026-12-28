@@ -176,6 +176,7 @@ p {
   inset: -20% -10%;
   width: 120%;
   height: 140%;
+  max-width: none; /* the brush has to reach the right edge of the button */
   z-index: 0;
   pointer-events: none;
 }
@@ -184,8 +185,9 @@ p {
   stroke: var(--lavender);
   stroke-width: 70;
   stroke-linecap: round;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
+  /* a long gap: at rest no round end of the brush peeks into small buttons */
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1.02;
   transition: stroke-dashoffset 0.55s var(--ease-in-out);
 }
 .pill:hover .brush path,
@@ -1058,4 +1060,33 @@ dialog .close:hover {
   font-size: 11px;
   letter-spacing: 0.06em;
   color: var(--muted);
+}
+
+/* ---------- Micro-interactions ---------- */
+/* Buttons: a colour bloom grows from where the pointer enters (set up in site.js). */
+.has-fill {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.cta {
+  --fill: var(--orbit);
+}
+.cta.has-fill:hover {
+  background: var(--ink);
+}
+.cta-fill {
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  border-radius: 50%;
+  background: var(--fill, var(--orbit));
+  pointer-events: none;
+}
+/* Small links: each letter can hop on its own. */
+.hop {
+  display: inline-block;
 }

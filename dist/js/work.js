@@ -6,6 +6,7 @@
   const cards = all(".work-index .project-card");
   const chips = all(".filter-chip");
   const status = document.querySelector("[data-filter-status]");
+  const yours = document.querySelector(".work-yours"); // the empty planet at the end
 
   function apply(filter) {
     let shown = 0;
@@ -14,6 +15,7 @@
       card.hidden = !on;
       if (on) shown++;
     });
+    if (yours) yours.hidden = filter !== "all";
     chips.forEach((c) => c.setAttribute("aria-pressed", String(c.dataset.filter === filter)));
     if (status) status.textContent = `Showing ${shown} ${shown === 1 ? "project" : "projects"}`;
     if (!CC.reduced) {
@@ -46,6 +48,15 @@
       .to(".work-intro p", { opacity: 1, y: 0, duration: 0.8 }, 0.35)
       .to(".work-filters", { opacity: 1, y: 0, duration: 0.8 }, 0.45);
   });
+
+  if (yours)
+    gsap.from(yours.querySelector(".yours-sky"), {
+      clipPath: "inset(12% 10% 12% 10% round 32px)",
+      duration: 1.1,
+      ease: "expo.out",
+      clearProps: "clipPath",
+      scrollTrigger: { trigger: yours, start: "top 88%", once: true },
+    });
 
   // Cards open from a soft inset as they enter, row by row.
   cards.forEach((card, i) => {
