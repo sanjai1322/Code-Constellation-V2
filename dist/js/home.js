@@ -598,7 +598,7 @@
       );
     });
 
-    let geo = null; // { total, ys: Float32Array, step, stops: [{el, y}], holes }
+    let geo = null; // the measured line: { total, xs, ys, ls (length so far), stops: [{el, y}], holes }
     // One pose per stop: telescope, palette, laptop, robot, clapper, headset,
     // magnifier, and the flag at the finish.
     const POSES = 8;
@@ -673,6 +673,7 @@
       // Cubic segments with tangent handles: y never decreases along the path,
       // so a viewport line maps to exactly one point on it.
       let d = `M${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+      const curve = [];
       for (let i = 1; i < pts.length; i++) {
         const p = pts[i - 1];
         const q = pts[i];
@@ -683,7 +684,12 @@
         const c1 = [p.x + p.t[0] * h1, p.y + p.t[1] * h1];
         const c2 = [q.x - q.t[0] * h2, q.y - q.t[1] * h2];
         d += ` C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${q.x.toFixed(1)} ${q.y.toFixed(1)}`;
+        curve.push([p.x, p.y, ...c1, ...c2, q.x, q.y]);
       }
+
+      // Nothing moved since the last layout refresh: keep what is there.
+      const key = JSON.stringify([W, H, d, holes, stops.map((s) => s.y)]);
+      if (geo && geo.key === key) return;
 
       svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
       line.setAttribute("d", d);
@@ -709,29 +715,48 @@
         mask.append(e);
       });
 
-      const total = line.getTotalLength();
-      const step = 3;
-      const n = Math.ceil(total / step) + 1;
-      const ys = new Float32Array(n);
-      for (let i = 0; i < n; i++) ys[i] = line.getPointAtLength(Math.min(total, i * step)).y;
+      // The line is measured with plain maths, a dot every 4 pixels. Asking the browser for the
+      // same dots (getPointAtLength) froze the page for close to a second at every refresh.
+      const xs = [pts[0].x];
+      const ys = [pts[0].y];
+      const ls = [0];
+      curve.forEach(([x0, y0, x1, y1, x2, y2, x3, y3]) => {
+        const n = Math.max(16, Math.ceil((Math.hypot(x1 - x0, y1 - y0) + Math.hypot(x2 - x1, y2 - y1) + Math.hypot(x3 - x2, y3 - y2)) / 4));
+        for (let j = 1; j <= n; j++) {
+          const t = j / n;
+          const u = 1 - t;
+          const x = u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3;
+          const y = u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3;
+          const k = ls.length - 1;
+          ls.push(ls[k] + Math.hypot(x - xs[k], y - ys[k]));
+          xs.push(x);
+          ys.push(y);
+        }
+      });
+      const total = ls[ls.length - 1];
       line.style.strokeDasharray = `${total} ${total + 10}`;
-      geo = { total, ys, step, n, stops, holes };
+      geo = { key, total, xs, ys, ls, stops, holes };
     }
 
-    function lengthAtY(y) {
-      const { ys, n, step, total } = geo;
-      if (y <= ys[0]) return 0;
-      if (y >= ys[n - 1]) return total;
+    // Where a value sits in a list that only goes up: [index, share of the way to the next one].
+    function seek(list, v) {
       let lo = 0;
-      let hi = n - 1;
+      let hi = list.length - 1;
+      if (v <= list[lo]) return [0, 0];
+      if (v >= list[hi]) return [hi - 1, 1];
       while (hi - lo > 1) {
         const mid = (lo + hi) >> 1;
-        if (ys[mid] < y) lo = mid;
+        if (list[mid] < v) lo = mid;
         else hi = mid;
       }
-      const span = ys[hi] - ys[lo];
-      const f = span > 0 ? (y - ys[lo]) / span : 0;
-      return Math.min(total, (lo + f) * step);
+      const span = list[hi] - list[lo];
+      return [lo, span > 0 ? (v - list[lo]) / span : 0];
+    }
+    const between = (list, [i, f]) => list[i] + (list[i + 1] - list[i]) * f;
+    const lengthAtY = (y) => between(geo.ls, seek(geo.ys, y));
+    function pointAt(length) {
+      const spot = seek(geo.ls, length);
+      return { x: between(geo.xs, spot), y: between(geo.ys, spot) };
     }
 
     function draw(fromScroll) {
@@ -740,10 +765,10 @@
       const target = reduced ? Infinity : innerHeight * 0.62 - top;
       const L = reduced ? geo.total : lengthAtY(target);
       line.style.strokeDashoffset = String(geo.total - L);
-      const p = line.getPointAtLength(L);
+      const p = pointAt(L);
       marker.setAttribute("transform", `translate(${p.x.toFixed(2)} ${p.y.toFixed(2)})`);
       // The Companion faces the way it is travelling.
-      const ahead = line.getPointAtLength(Math.min(geo.total, L + 8));
+      const ahead = pointAt(Math.min(geo.total, L + 8));
       if (Math.abs(ahead.x - p.x) > 0.6) marker.classList.toggle("is-left", ahead.x < p.x);
       const inside = geo.holes.some((h) => ((p.x - h.cx) / h.rx) ** 2 + ((p.y - h.cy) / h.ry) ** 2 < 0.55);
       marker.classList.toggle("is-hidden", reduced || L <= 0.5 || inside);
