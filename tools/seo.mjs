@@ -368,5 +368,21 @@ ${faq.map(([q, t]) => `### ${q}\n\n${t}`).join("\n\n")}
     }
     console.log(`clean links: ${n} in ${rels.length} pages`);
   }
-  return { page, home, files, cleanLinks };
+  /* ---------- when a new version goes live: tell Bing and the other IndexNow engines what changed today ---------- */
+  async function announce() {
+    const fresh = Object.keys(dates).filter((url) => dates[url] === today());
+    if (!fresh.length) return console.log("IndexNow: no page changed today");
+    try {
+      const answer = await fetch("https://api.indexnow.org/indexnow", {
+        method: "POST",
+        headers: { "Content-Type": "application/json; charset=utf-8" },
+        body: JSON.stringify({ host: new URL(SITE).host, key: INDEXNOW, keyLocation: `${SITE}/${INDEXNOW}.txt`, urlList: fresh }),
+        signal: AbortSignal.timeout(8000),
+      });
+      console.log(`IndexNow: ${fresh.length} pages, answer ${answer.status}`);
+    } catch (error) {
+      console.log(`IndexNow: not reached (${error.message}). The site goes live all the same.`);
+    }
+  }
+  return { page, home, files, cleanLinks, announce };
 }

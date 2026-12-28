@@ -38,6 +38,8 @@ longer loaded by the 404 page. Run `node tools/build-pages.mjs` after page edits
 Everything lives in `tools/seo.mjs`: the title and description Google shows for each page, the share card, the structured data, `sitemap.xml`, `robots.txt` and `llms.txt`. `node tools/build-pages.mjs` writes it all.
 
 - New project: add one line for it in `PROJECT` at the top of `tools/seo.mjs`, and a 1200 x 630 picture at `dist/assets/share/<slug>.jpg`. The build prints a reminder if the line is missing.
+- Then run `python3 tools/pictures.py` (makes the share picture and the phone copies that are missing) and `node tools/check-search.mjs` (checks every page; nothing should be left to fix).
+- Every publish tells Bing and the other IndexNow engines which pages changed. Google reads the sitemap by itself.
 - Questions on the home page: edit them in `dist/index.html`. The structured data and `llms.txt` follow by themselves.
 - Dates look after themselves: `tools/page-dates.json` remembers a fingerprint of the words and pictures of every page, and a page gets a new date only when those change. Commit that file with your change.
 - File versions look after themselves: on Vercel the build adds a fingerprint (`?v=...`) to every script, style and picture. Browsers keep them for a year and still see a change at once.

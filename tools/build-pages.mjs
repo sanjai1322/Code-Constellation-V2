@@ -2457,3 +2457,5 @@ ${tabs}
 seo.home();
 seo.files();
 if (process.env.VERCEL) seo.cleanLinks(["index.html", "about.html", "work.html", "404.html", ...PROJECTS.map((p) => `work/${p.slug}.html`)]);
+// Only the Vercel project that owns the domain speaks up (the same repository is connected to two).
+if (process.env.VERCEL_ENV === "production" && /codeconstellation\.in$/.test(process.env.VERCEL_PROJECT_PRODUCTION_URL || "")) await seo.announce();
