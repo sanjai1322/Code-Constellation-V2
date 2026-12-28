@@ -18,6 +18,28 @@
   ],
   "redirects": [
     {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "codeconstellation.vercel.app"
+        }
+      ],
+      "destination": "https://codeconstellation.in/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "code-constellation-v2.vercel.app"
+        }
+      ],
+      "destination": "https://codeconstellation.in/:path*",
+      "permanent": true
+    },
+    {
       "source": "/ai-film",
       "destination": "/work",
       "permanent": true
