@@ -125,7 +125,7 @@
     ).observe(workSection);
   }
 
-  /* ---------- Curtain: first-visit loader and page transitions ---------- */
+  /* ---------- Curtain: page transitions (the opening of the homepage lives in index.html) ---------- */
   const curtain = document.querySelector(".curtain");
   const revealListeners = [];
   CC.onReveal = (fn) => (CC.revealed ? fn() : revealListeners.push(fn));
@@ -136,13 +136,11 @@
   };
 
   function uncover() {
-    const mode = root.dataset.enter;
     if (!curtain || !root.classList.contains("is-covered") || CC.reduced) {
       root.classList.remove("is-covered");
       requestAnimationFrame(markRevealed);
       return;
     }
-    curtain.dataset.mode = mode || "page";
     const tl = gsap.timeline({
       defaults: { ease: "power3.out" },
       onComplete: () => {
@@ -152,71 +150,68 @@
       },
     });
     gsap.set(curtain, { yPercent: 0, visibility: "visible" });
-    if (mode === "loader") {
-      tl.from(curtain.querySelector("img"), { scale: 0.6, rotation: -40, opacity: 0, duration: 0.7 })
-        .from(curtain.querySelectorAll(".curtain-name span"), { yPercent: 110, duration: 0.7, stagger: 0.08 }, 0.15)
-        .from(curtain.querySelector(".eyebrow"), { opacity: 0, y: 10, duration: 0.5 }, 0.45)
-        .to(curtain.querySelector(".curtain-inner"), { y: -40, opacity: 0, duration: 0.5, ease: "power2.in" }, 1.35);
-    } else {
-      tl.set(curtain.querySelectorAll(".curtain-name, .eyebrow"), { display: "none" }).from(
-        curtain.querySelector("img"),
-        { rotation: -30, duration: 0.5 },
-      );
-    }
-    tl.to(curtain, { yPercent: -100, duration: 0.85, ease: "power4.inOut" }, mode === "loader" ? 1.5 : 0.25).add(
-      markRevealed,
-      mode === "loader" ? 1.85 : 0.55,
-    );
+    tl.from(curtain.querySelector("img"), { rotation: -30, duration: 0.5 })
+      .to(curtain, { yPercent: -100, duration: 0.85, ease: "power4.inOut" }, 0.25)
+      .add(markRevealed, 0.55);
     try {
       sessionStorage.removeItem("cc-nav");
     } catch {}
   }
 
-  function isTransitionLink(a, event) {
-    if (!a || CC.reduced || !curtain) return false;
-    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false;
-    if (a.target && a.target !== "_self") return false;
-    if (a.hasAttribute("download") || a.dataset.noTransition !== undefined) return false;
-    const url = new URL(a.href, location.href);
-    if (url.origin !== location.origin) return false;
-    if (url.pathname === location.pathname && url.search === location.search) return false; // same page (anchors)
-    return url;
-  }
+  /* ---------- Links: the address bar shows real addresses, never a # ---------- */
+  // /services and /contact are the homepage, opened at that place (see "rewrites" in vercel.json).
+  const PLACES = { "/services": "services", "/contact": "contact" };
+  const isHome = root.dataset.page === "home";
+  const tidy = (path) => path.replace(/\/index(\.html)?$/, "/").replace(/\.html$/, "").replace(/(.)\/$/, "$1");
+  const room = (path) => (isHome ? PLACES[path] : undefined);
+  const here = room(tidy(location.pathname)) ? "/" : tidy(location.pathname);
+  // The place on this page an address stands for: 0 is the top, null means it is another page.
+  const placeOf = (url) => {
+    const path = tidy(url.pathname);
+    if (url.origin !== location.origin || (room(path) ? "/" : path) !== here) return null;
+    const id = decodeURIComponent(url.hash.slice(1)) || room(path);
+    return !id || id === "top" ? 0 : document.getElementById(id) || 0;
+  };
+  const showAddress = (path) => {
+    if (location.pathname + location.hash !== path) history.replaceState(history.state, "", path + location.search);
+  };
+  const goTo = (place) => {
+    if (place && place.tagName === "DIALOG") return openDialog(place);
+    CC.scrollTo(place, { offset: place ? undefined : 0 });
+    if (!place) return;
+    place.setAttribute("tabindex", "-1");
+    place.focus({ preventScroll: true });
+  };
 
   document.addEventListener("click", (event) => {
-    const a = event.target.closest("a[href]");
-    if (!a) return;
-    const href = a.getAttribute("href");
+    const jump = event.target.closest("[data-go]");
+    if (jump) return goTo(document.getElementById(jump.dataset.go) || 0);
 
-    // Same-page anchors: smooth scroll and keep history entries for back/forward.
+    const a = event.target.closest("a[href]");
+    if (!a || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if ((a.target && a.target !== "_self") || a.hasAttribute("download") || a.dataset.noTransition !== undefined) return;
+    if (a.hasAttribute("data-contact")) return event.preventDefault(); // its own click opens the dialog
     const url = new URL(a.href, location.href);
-    if (url.pathname === location.pathname && url.search === location.search && href.includes("#")) {
-      const id = decodeURIComponent(url.hash.slice(1));
-      const target = id === "top" || id === "" ? 0 : document.getElementById(id);
-      if (target === null) return;
+
+    // Somewhere on this page: glide there.
+    const place = placeOf(url);
+    if (place !== null) {
       event.preventDefault();
-      CC.scrollTo(target, { offset: target === 0 ? 0 : undefined });
-      if (location.hash !== url.hash) history.pushState(null, "", url.hash || location.pathname);
-      if (target && target.focus) {
-        target.setAttribute("tabindex", "-1");
-        target.focus({ preventScroll: true });
-      }
-      return;
+      if (isHome && here === "/") showAddress(room(tidy(url.pathname)) && !url.hash ? tidy(url.pathname) : "/");
+      return goTo(place);
     }
 
-    const next = isTransitionLink(a, event);
-    if (!next) return;
+    // Another page of ours: close the curtain first.
+    if (url.origin !== location.origin || CC.reduced || !curtain) return;
     event.preventDefault();
     try {
       sessionStorage.setItem("cc-nav", "1");
     } catch {}
-    curtain.dataset.mode = "page";
     CC.sfx("leave");
-    gsap.set(curtain.querySelectorAll(".curtain-name, .eyebrow"), { display: "none" });
     gsap.fromTo(
       curtain,
       { yPercent: 100, visibility: "visible" },
-      { yPercent: 0, duration: 0.7, ease: "power4.inOut", onComplete: () => location.assign(next.href) },
+      { yPercent: 0, duration: 0.7, ease: "power4.inOut", onComplete: () => location.assign(url.href) },
     );
     CC.lenis?.stop();
   });
@@ -237,21 +232,19 @@
   // Pins, fonts and ScrollTrigger's own load refresh can all move the page after the
   // first jump. For a short window we re-apply the anchor after each of them, and
   // stop the moment the visitor scrolls, taps or presses a key.
-  const anchorTarget = () => {
-    const id = decodeURIComponent(location.hash.slice(1));
-    return (id && document.getElementById(id)) || null;
-  };
-  let holding = !!location.hash;
+  const arrived = placeOf(new URL(location.href));
+  let holding = !!arrived && arrived.tagName !== "DIALOG";
   const release = () => (holding = false);
   ["wheel", "touchstart", "keydown", "pointerdown"].forEach((ev) => addEventListener(ev, release, { once: true, passive: true }));
   const reanchor = () => {
-    const target = holding && anchorTarget();
-    if (!target) return;
-    if (Math.abs(target.getBoundingClientRect().top - CC.headerOffset()) > 2) {
+    if (!holding) return;
+    if (Math.abs(arrived.getBoundingClientRect().top - CC.headerOffset()) > 2) {
       CC.lenis?.resize?.();
-      CC.scrollTo(target, { immediate: true });
+      CC.scrollTo(arrived, { immediate: true });
     }
   };
+  // Old links with a # still work. The # is gone once we know where to go.
+  if (location.hash) showAddress(isHome && here === "/" ? "/" : location.pathname);
   if (hasGsap) ScrollTrigger.addEventListener("refresh", () => requestAnimationFrame(reanchor));
   const fontsReady = document.fonts ? document.fonts.ready : Promise.resolve();
   addEventListener(
@@ -265,16 +258,18 @@
       }),
     { once: true },
   );
-  // Covers back/forward between in-page anchors and hashes typed into the address bar.
+  // A # typed into the address bar while the page is open.
   addEventListener("hashchange", () => {
-    const id = decodeURIComponent(location.hash.slice(1));
-    const target = id ? document.getElementById(id) : null;
-    CC.scrollTo(target || 0, { offset: target ? undefined : 0 });
+    if (!location.hash) return;
+    const place = placeOf(new URL(location.href));
+    showAddress(isHome && here === "/" ? "/" : location.pathname);
+    if (place !== null) goTo(place);
   });
 
   /* ---------- Contact dialog ---------- */
   const contact = document.querySelector("#contact");
   const openDialog = (dialog) => {
+    if (dialog.open) return;
     CC.sfx("open");
     dialog.showModal();
     CC.lenis?.stop();
@@ -292,6 +287,7 @@
   document.querySelectorAll("dialog").forEach((dialog) => {
     dialog.querySelector(".close")?.addEventListener("click", () => dialog.close());
     dialog.addEventListener("close", () => {
+      if (room(tidy(location.pathname)) === dialog.id) showAddress("/"); // they came through /contact
       CC.lenis?.start();
       CC.sfx("close");
     });
@@ -304,10 +300,13 @@
   document.querySelector(".contact-form")?.addEventListener("submit", (event) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const subject = `Project enquiry — ${data.get("name")}`;
+    const subject = `Project enquiry: ${data.get("name")}`;
     const body = `Hello Code Constellation,\n\n${data.get("brief")}\n\nName: ${data.get("name")}\nEmail: ${data.get("email")}`;
     location.href = `mailto:codeconstellation.business@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   });
+
+  // codeconstellation.in/contact opens the form.
+  if (arrived && arrived.tagName === "DIALOG") CC.onReveal(() => setTimeout(() => openDialog(arrived), 500));
 
   /* ---------- Copy email ---------- */
   document.querySelectorAll("[data-copy]").forEach((btn) => {
@@ -511,5 +510,6 @@
   reducedQuery.addEventListener("change", () => location.reload());
 
   /* ---------- Start ---------- */
-  uncover();
+  CC.enter = markRevealed; // the opening calls this when the page may rise
+  if (!root.classList.contains("is-opening")) uncover();
 })();

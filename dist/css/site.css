@@ -1,5 +1,5 @@
 /* Code Constellation — shared foundation.
-   Tokens, base type, header, buttons, curtain/loader, cursor, dialog, footer.
+   Tokens, base type, header, buttons, curtain, cursor, dialog, footer.
    Page styles live in home.css, about.css and case.css. */
 
 :root {
@@ -338,19 +338,6 @@ a:focus-visible .arrow-chip svg + svg {
 .curtain img {
   width: clamp(72px, 9vw, 120px);
   height: auto;
-}
-.curtain-name {
-  font-size: clamp(28px, 4vw, 54px);
-  font-weight: 500;
-  letter-spacing: -0.05em;
-  line-height: 1;
-  overflow: hidden;
-}
-.curtain-name span {
-  display: inline-block;
-}
-.curtain .eyebrow {
-  color: var(--lavender);
 }
 html.is-covered .curtain {
   transform: none;

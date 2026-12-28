@@ -5,6 +5,17 @@
   "buildCommand": "node tools/build-pages.mjs",
   "outputDirectory": "dist",
   "cleanUrls": true,
+  "trailingSlash": false,
+  "rewrites": [
+    {
+      "source": "/services",
+      "destination": "/"
+    },
+    {
+      "source": "/contact",
+      "destination": "/"
+    }
+  ],
   "redirects": [
     {
       "source": "/ai-film",

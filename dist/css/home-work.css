@@ -19,6 +19,9 @@
   inset: -4%;
   background: url("../assets/home/nebula.webp") 50% 50% / cover;
 }
+html.js .sky:not(.is-near) .sky-nebula {
+  background-image: none; /* loads when the visitor gets near */
+}
 .is-flight .sky-nebula,
 .is-flight .sky-copy {
   will-change: transform;

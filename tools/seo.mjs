@@ -310,13 +310,22 @@ ${faq.map(([q, t]) => `### ${q}\n\n${t}`).join("\n\n")}
   /* ---------- on Vercel the pages live at /work, not /work.html: point every link straight there ---------- */
   function cleanLinks(rels) {
     let n = 0;
+    // /services and /contact are the homepage at that place: see "rewrites" in vercel.json and PLACES in site.js.
+    const neat = (path) => path.replace(/\.html$/, "").replace(/\/index$/, "/");
+    const spot = (path, hash) => (path === "/" && /^#(services|contact)$/.test(hash) ? `/${hash.slice(1)}` : path + (hash === "#top" ? "" : hash));
     for (const rel of rels) {
       const file = join(DIST, rel);
-      const html = readFileSync(file, "utf8").replace(/\b(href|data-href)="([^"#?:]*?)\.html(#[^"]*)?"/g, (m, attr, path, hash = "") => {
-        n += 1;
-        const to = new URL(`${path}.html`, `${SITE}/${rel}`).pathname.replace(/\.html$/, "").replace(/\/index$/, "/");
-        return `${attr}="${to}${hash}"`;
-      });
+      const own = neat(`/${rel}`);
+      const html = readFileSync(file, "utf8")
+        .replace(/\b(href|data-href)="([^"#?:]*?)\.html(#[^"]*)?"/g, (m, attr, path, hash = "") => {
+          n += 1;
+          return `${attr}="${spot(neat(new URL(`${path}.html`, `${SITE}/${rel}`).pathname), hash)}"`;
+        })
+        .replace(/\bhref="(#top|#services|#contact)"/g, (m, hash) => {
+          if (rel === "404.html") return m; // shown at any address
+          n += 1;
+          return `href="${spot(own, hash)}"`;
+        });
       writeFileSync(file, html);
     }
     console.log(`clean links: ${n} in ${rels.length} pages`);

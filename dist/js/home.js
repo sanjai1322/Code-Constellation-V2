@@ -16,6 +16,21 @@
   const Motion = (window.CC && window.CC.motion) || { paused: false, on: () => {} };
   const sfx = (name, data) => window.CC && window.CC.sfx && window.CC.sfx(name, data);
 
+  /* ================= Pictures further down wait until they are near ================= */
+  // The first seconds belong to the hero: nothing else may fight it for the line.
+  const whenNear = (el, fn, margin = "120% 0px") => {
+    if (!el) return;
+    if (!("IntersectionObserver" in window)) return fn(el);
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      io.disconnect();
+      fn(el);
+    }, { rootMargin: margin });
+    io.observe(el);
+  };
+  whenNear($(".sky"), (el) => el.classList.add("is-near")); // its night sky is a CSS background
+  $$("video[data-poster]").forEach((v) => whenNear(v.parentElement, () => (v.poster = v.dataset.poster)));
+
   /* ================= Clips: play only while visible ================= */
   const Clips = (() => {
     // Every browser on an iPhone or iPad, and Safari on a Mac, paints the clear part of
@@ -88,7 +103,7 @@
       cv.height = 360;
       cv.className = v.className;
       cv.setAttribute("aria-hidden", "true");
-      cv.style.backgroundImage = `url("${v.poster}")`; // the still, until the first frame is there
+      whenNear(v.parentElement, () => (cv.style.backgroundImage = `url("${v.dataset.poster}")`)); // the still, until the first frame is there
       const film = document.createElement("video");
       film.className = "clip-film";
       film.muted = film.defaultMuted = film.loop = film.playsInline = true;
@@ -139,9 +154,10 @@
       img.width = v.width;
       img.height = v.height;
       img.decoding = "async";
-      img.src = v.poster;
+      img.loading = "lazy";
+      img.src = v.dataset.poster;
       img.className = v.className;
-      img.dataset.poster = v.poster;
+      img.dataset.poster = v.dataset.poster;
       img.dataset.anim = v.dataset.fallback;
       img.setAttribute("aria-hidden", "true");
       v.replaceWith(img);
@@ -256,7 +272,10 @@
     const spin = { a: 0.35 };
     const chipFade = { v: 1 };
     const pops = chips.map(() => ({ v: 1 }));
+    let sceneW = 0, sceneH = 0;
     function readOrbit() {
+      sceneW = scene.clientWidth;
+      sceneH = scene.clientHeight;
       const style = getComputedStyle(stage);
       ["cx", "cy", "rx", "ry"].forEach(key => {
         const value = parseFloat(style.getPropertyValue("--orbit-" + key));
@@ -272,10 +291,10 @@
         const angle = spin.a + (i / count) * Math.PI * 2;
         const s = Math.sin(angle), c = Math.cos(angle);
         const depth = (s + 1) / 2;
-        chip.style.left = (orbit.cx + orbit.rx * c) + "%";
-        chip.style.top = (orbit.cy + orbit.ry * s) + "%";
+        const x = ((orbit.cx + orbit.rx * c) / 100) * sceneW;
+        const y = ((orbit.cy + orbit.ry * s) / 100) * sceneH;
         const pop = Math.max(0, pops[i] ? pops[i].v : 1);
-        chip.style.transform = `translate(-50%, -50%) scale(${((0.74 + 0.26 * depth) * pop).toFixed(3)})`;
+        chip.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) translate(-50%, -50%) scale(${((0.74 + 0.26 * depth) * pop).toFixed(3)})`;
         chip.style.opacity = (chipFade.v * Math.min(1, pop * 1.4) * (0.4 + 0.6 * depth)).toFixed(3);
         chip.classList.toggle("is-front", s > 0);
       });
@@ -360,8 +379,10 @@
     buildDots();
     let resizeTimer = 0;
     addEventListener("resize", () => {
+      readOrbit();
+      placeChips();
       clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(() => { readOrbit(); placeChips(); buildDots(); }, 150);
+      resizeTimer = setTimeout(buildDots, 150);
     });
 
     if (window.gsap && !still()) {
@@ -382,7 +403,7 @@
         idle.push(gsap.to(spin, { a: spin.a + Math.PI * 2, duration: 72, ease: "none", repeat: -1, paused: true, onUpdate: placeChips }));
       }
 
-      if (!Motion.paused) {
+      if (!Motion.paused && document.documentElement.dataset.enter !== "still") {
         // Intro: the eyebrow lifts, the headline words rise out of their masks,
         // the scene settles, the orbit ring draws itself, then each chip pops
         // onto the ring and its label slides up inside the pill.
@@ -392,6 +413,7 @@
         const chipText = wrapChipText();
         const affected = [...eyebrow, ...sideText, ...words, ...chipText, ...orbitLines, scene, floatArt, dotsBox].filter(Boolean);
         gsap.set([...eyebrow, ...sideText], { y: 24, opacity: 0 });
+        title?.classList.add("is-rising"); // each word is cut off at its own line until it is up
         gsap.set(words, { yPercent: 118, rotation: 6, transformOrigin: "0% 100%" });
         gsap.set(scene, { opacity: 0, scale: 0.97, transformOrigin: "50% 85%" });
         if (floatArt) gsap.set(floatArt, { y: 36, opacity: 0 });
@@ -401,6 +423,7 @@
         pops.forEach(p => (p.v = 0));
         placeChips();
         heroReset = () => {
+          title?.classList.remove("is-rising");
           gsap.set(affected, { clearProps: "transform,opacity,clipPath" });
           pops.forEach(p => (p.v = 1));
           chipFade.v = 1;
@@ -413,7 +436,7 @@
           }
           introTimeline = gsap.timeline({ defaults: { ease: "power3.out" } })
             .to(eyebrow, { y: 0, opacity: 1, duration: 0.7 }, 0)
-            .to(words, { yPercent: 0, rotation: 0, duration: 1.2, ease: "expo.out", stagger: 0.08 }, 0.08)
+            .to(words, { yPercent: 0, rotation: 0, duration: 1.2, ease: "expo.out", stagger: 0.08, onComplete: () => title?.classList.remove("is-rising") }, 0.08)
             .to(scene, { opacity: 1, scale: 1, duration: 0.9 }, 0.25)
             .to(sideText, { y: 0, opacity: 1, duration: 0.7, stagger: 0.08 }, 0.45)
             .to(orbitLines, { clipPath: "inset(0% 0% 0% 0%)", duration: 1.4, ease: "power2.inOut" }, 0.5)
@@ -604,7 +627,9 @@
     const POSES = 8;
     const buddy = $(".marker-buddy", svg);
     const poseSrc = (i) => `/hero/companion-pose-${i}.webp?v=1`;
-    for (let i = 2; i <= POSES; i++) new Image().src = poseSrc(i);
+    whenNear(journey, () => {
+      for (let i = 2; i <= POSES; i++) new Image().src = poseSrc(i);
+    });
     let pose = 1;
     function setPose(i) {
       if (!buddy || i === pose) return;

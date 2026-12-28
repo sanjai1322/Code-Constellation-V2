@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { makeSeo } from "./seo.mjs"; // titles, share cards, structured data, sitemap, llms.txt
 
 const DIST = join(dirname(fileURLToPath(import.meta.url)), "..", "dist");
-const V = "56";
+const V = "57";
 const EMAIL = "codeconstellation.business@gmail.com";
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -1584,7 +1584,7 @@ function head({ title, description, css, base }) {
     <link rel="stylesheet" href="${base}assets/fonts.css" />
     <link rel="stylesheet" href="${base}css/site.css?v=${V}" />
     <link rel="stylesheet" href="${base}css/${css}.css?v=${V}" />
-    <script src="${base}js/boot.js"></script>
+    <script src="${base}js/boot.js?v=${V}"></script>
     <script src="${base}assets/gsap.min.js" defer></script>
     <script src="${base}assets/ScrollTrigger.min.js" defer></script>
     <script src="${base}assets/lenis.min.js" defer></script>
@@ -1596,8 +1596,6 @@ function head({ title, description, css, base }) {
     <div class="curtain" aria-hidden="true">
       <div class="curtain-inner">
         <img src="${base}assets/cc-mark-light.svg" alt="" width="120" height="120" />
-        <p class="curtain-name"><span>Code</span> <span>Constellation</span></p>
-        <p class="eyebrow">From idea to orbit.</p>
       </div>
     </div>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -2384,7 +2382,7 @@ ${items}
             <div class="sky-guide"><img src="assets/home/guide-flag.webp" alt="" width="495" height="481" loading="lazy" decoding="async" /></div>
           </div>
           <p class="sky-caption" aria-hidden="true" data-lines="${esc(HOME_SKY_WORDS.join("|"))}"></p>
-          <a class="sky-skip" href="#work">Skip the flight</a>
+          <button class="sky-skip" type="button" data-go="work">Skip the flight</button>
         </div>
       </section>`;
 }
