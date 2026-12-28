@@ -2081,16 +2081,20 @@ function slot(label, [shape, ar, px], n, pending) {
 }
 
 /* Phones get a smaller copy of the big pictures: <name>-m.webp next to <name>.webp. */
-function webpWidth(file) {
+function webpSize(file) {
   const b = Buffer.alloc(30);
   const f = openSync(file, "r");
   readSync(f, b, 0, 30, 0);
   closeSync(f);
   const kind = b.toString("latin1", 12, 16);
-  if (kind === "VP8X") return b.readUIntLE(24, 3) + 1;
-  if (kind === "VP8L") return (b.readUInt16LE(21) & 0x3fff) + 1;
-  return b.readUInt16LE(26) & 0x3fff;
+  if (kind === "VP8X") return [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1];
+  if (kind === "VP8L") {
+    const bits = b.readUInt32LE(21);
+    return [(bits & 0x3fff) + 1, ((bits >>> 14) & 0x3fff) + 1];
+  }
+  return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
 }
+const webpWidth = (file) => webpSize(file)[0];
 function phoneCopy(base, dir, file, phoneSize) {
   const small = join(DIST, dir, `${file}-m.webp`);
   if (!existsSync(small)) return "";
@@ -2106,12 +2110,17 @@ function storyPage(p, i) {
   const prev = PROJECTS[(i - 1 + PROJECTS.length) % PROJECTS.length];
   const kind = KIND[p.label] || "own";
   const src = (file) => `${base}assets/work/${p.slug}/${file}.webp`;
+  // Every picture says how big it is, so the browser keeps its place before it arrives.
+  const size = (file) => {
+    const [w, h] = webpSize(join(DIST, "assets/work", p.slug, `${file}.webp`));
+    return ` width="${w}" height="${h}"`;
+  };
   const media = ([file, alt, ar]) =>
-    `<div class="story-media" style="--ar: ${ar}"><img src="${src(file)}"${phone(file)} alt="${esc(alt)}" loading="lazy" decoding="async" /></div>`;
+    `<div class="story-media" style="--ar: ${ar}"><img src="${src(file)}"${phone(file)} alt="${esc(alt)}"${size(file)} loading="lazy" decoding="async" /></div>`;
   const rows = s.blocks
     .map((b) =>
       b[0] === "film"
-        ? `        <div class="story-row"><div class="story-media story-film" style="--ar: ${b[3]}"><img src="${src(b[1])}" alt="${esc(b[2])}" loading="lazy" decoding="async" /><video muted loop playsinline preload="none" aria-label="${esc(b[4])}"><source src="${base}assets/work/${p.slug}/${b[1]}.webm" type='video/webm; codecs="av01.0.08M.08"' /><source src="${base}assets/work/${p.slug}/${b[1]}.mp4" type="video/mp4" /></video></div></div>`
+        ? `        <div class="story-row"><div class="story-media story-film" style="--ar: ${b[3]}"><img src="${src(b[1])}" alt="${esc(b[2])}"${size(b[1])} loading="lazy" decoding="async" /><video muted loop playsinline preload="none" aria-label="${esc(b[4])}"><source src="${base}assets/work/${p.slug}/${b[1]}.webm" type='video/webm; codecs="av01.0.08M.08"' /><source src="${base}assets/work/${p.slug}/${b[1]}.mp4" type="video/mp4" /></video></div></div>`
         : b[0] === "pair"
         ? `        <div class="story-row story-pair">${media(b[1])}${media(b[2])}</div>`
         : `        <div class="story-row">${media([b[1], b[2], b[3]])}</div>`,
@@ -2130,7 +2139,7 @@ function storyPage(p, i) {
 
       <figure class="case-cover story-cover">
         <div class="cover-mask">
-          <img src="${src(s.hero[0])}"${phone(s.hero[0], "133vw")} alt="${esc(s.hero[1])}" fetchpriority="high"${s.heroPos ? ` style="object-position: ${s.heroPos}"` : ""} />
+          <img src="${src(s.hero[0])}"${phone(s.hero[0], "133vw")} alt="${esc(s.hero[1])}"${size(s.hero[0])} fetchpriority="high"${s.heroPos ? ` style="object-position: ${s.heroPos}"` : ""} />
         </div>
       </figure>
 
