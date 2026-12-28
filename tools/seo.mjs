@@ -2,10 +2,12 @@
 // sitemap.xml, robots.txt, llms.txt and clean links. build-pages.mjs calls it for every page.
 // Rule: say only what the page itself shows. Nothing in here changes how a page looks.
 import { writeFileSync, readFileSync, existsSync } from "node:fs";
-import { join } from "node:path";
+import { createHash } from "node:crypto";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 export const SITE = "https://codeconstellation.in";
-const UPDATED = "2026-12-28"; // change this when the words or pictures of the site change
+const FILMS_SINCE = "2026-12-28"; // when the website films went online
 const INDEXNOW = "c7e41f0a9b3d4c62a5f8e17d20b96c34"; // public by design: proves to Bing that the site is ours
 const EMAIL = "codeconstellation.business@gmail.com";
 const ABOUT_US =
@@ -64,6 +66,21 @@ const plain = (s) => s.replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&
 const ld = (graph) => `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replace(/</g, "\\u003c")}</script>`;
 const urlOf = (rel) => `${SITE}/${rel.replace(/\.html$/, "").replace(/^index$/, "")}`;
 
+/* ---------- When did a page really change? ----------
+   page-dates.json remembers a fingerprint of the words and pictures of every page. Only when those
+   change does the page get a new date, for the sitemap and for Google. Nobody has to keep dates by hand. */
+const DATES_FILE = join(dirname(fileURLToPath(import.meta.url)), "page-dates.json");
+const DATES = existsSync(DATES_FILE) ? JSON.parse(readFileSync(DATES_FILE, "utf8")) : {};
+const print = (data) => createHash("sha1").update(data).digest("hex").slice(0, 10);
+const today = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10); // the day in India
+function dateOf(rel, html) {
+  const main = (/<main[\s\S]*<\/main>/.exec(html) || [html])[0];
+  const pictures = [...main.matchAll(/\bsrc="([^"?]+)/g)].map((m) => m[1].split("/").pop());
+  const mark = print(plain(main) + pictures.join());
+  if (!DATES[rel] || DATES[rel].mark !== mark) DATES[rel] = { mark, date: today() };
+  return DATES[rel].date;
+}
+
 const STUDIO = { "@id": `${SITE}/#studio` };
 const studioShort = { "@type": "Organization", ...STUDIO, name: "Code Constellation", url: `${SITE}/`, logo: `${SITE}/assets/share/icon-512.png` };
 const FOUNDER = {
@@ -84,7 +101,7 @@ const studioFull = {
   slogan: "From idea to orbit.",
   description: ABOUT_US,
   email: EMAIL,
-  contactPoint: { "@type": "ContactPoint", contactType: "sales", email: EMAIL, url: `${SITE}/` },
+  contactPoint: { "@type": "ContactPoint", contactType: "sales", email: EMAIL, url: `${SITE}/contact` },
   address: { "@type": "PostalAddress", addressRegion: "Tamil Nadu", addressCountry: "IN" },
   areaServed: "Worldwide",
   founder: { "@id": FOUNDER["@id"] },
@@ -99,7 +116,7 @@ const crumbs = (...steps) => ({
   "@type": "BreadcrumbList",
   itemListElement: steps.map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })),
 });
-const webPage = (type, url, name, description, image, more = {}) => ({
+const webPage = (type, url, name, description, image, dateModified, more = {}) => ({
   "@type": type,
   "@id": `${url}#page`,
   url,
@@ -108,10 +125,11 @@ const webPage = (type, url, name, description, image, more = {}) => ({
   inLanguage: "en",
   isPartOf: { "@id": `${SITE}/#website` },
   primaryImageOfPage: { "@type": "ImageObject", url: image },
-  dateModified: UPDATED,
+  dateModified,
   ...more,
 });
 const shareCard = (url, title, description, image) => `<link rel="canonical" href="${url}" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Code Constellation" />
     <meta property="og:url" content="${url}" />
@@ -120,7 +138,11 @@ const shareCard = (url, title, description, image) => `<link rel="canonical" hre
     <meta property="og:image" content="${image}" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta name="twitter:card" content="summary_large_image" />`;
+    <meta property="og:image:alt" content="${esc(title)}" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="${esc(title)}" />
+    <meta name="twitter:description" content="${esc(description)}" />
+    <meta name="twitter:image" content="${image}" />`;
 const ICONS = `<link rel="icon" type="image/png" sizes="96x96" href="/assets/share/icon-96.png" />
     <link rel="apple-touch-icon" href="/assets/share/icon-180.png" />`;
 const ICON_LINE = '    <link rel="icon" href="';
@@ -133,6 +155,8 @@ export function makeSeo({ DIST, PROJECTS, TEAM }) {
   const what = (p) => (PROJECT[p.slug] || [p.category.toLowerCase(), p.lead])[0];
   const pictures = {}; // page address -> its pictures, for the sitemap
 
+  const dates = {}; // page address -> the day its words or pictures last changed
+
   function projectGraph(p, url, title, description) {
     const s = p.story || {};
     const film = (s.blocks || []).find((b) => b[0] === "film");
@@ -142,7 +166,7 @@ export function makeSeo({ DIST, PROJECTS, TEAM }) {
     (s.blocks || []).forEach((b) => (b[0] === "pair" ? files.push(at(`${b[1][0]}.webp`), at(`${b[2][0]}.webp`)) : files.push(at(`${b[1]}.webp`))));
     pictures[url] = [`${SITE}/assets/${p.image}.webp`, ...files];
     return [
-      webPage("WebPage", url, title, description, sharePicture(p.slug), { mainEntity: { "@id": `${url}#project` } }),
+      webPage("WebPage", url, title, description, sharePicture(p.slug), dates[url], { mainEntity: { "@id": `${url}#project` } }),
       crumbs(["Home", `${SITE}/`], ["Work", `${SITE}/work`], [p.name, url]),
       {
         "@type": "CreativeWork",
@@ -158,7 +182,7 @@ export function makeSeo({ DIST, PROJECTS, TEAM }) {
         image: [`${SITE}/assets/${p.image}.webp`, ...files.slice(0, 3)],
         ...(p.live ? { sameAs: p.live } : {}),
         ...(film
-          ? { video: { "@type": "VideoObject", name: `${p.name}: the website film`, description: film[4], thumbnailUrl: at(`${film[1]}.webp`), contentUrl: at(`${film[1]}.mp4`), uploadDate: `${UPDATED}T00:00:00+05:30` } }
+          ? { video: { "@type": "VideoObject", name: `${p.name}: the website film`, description: film[4], thumbnailUrl: at(`${film[1]}.webp`), contentUrl: at(`${film[1]}.mp4`), uploadDate: `${FILMS_SINCE}T00:00:00+05:30` } }
           : {}),
       },
       studioShort,
@@ -176,11 +200,12 @@ export function makeSeo({ DIST, PROJECTS, TEAM }) {
     const p = bySlug[slug];
     const [title, description] = p ? (PROJECT[slug] ? [`${PROJECT[slug][2] || p.name}: ${PROJECT[slug][0]} | Code Constellation`, PROJECT[slug][1]] : [ownTitle, ownLead]) : PAGE[path] || [ownTitle, ownLead];
     const image = sharePicture(p ? slug : path);
+    dates[url] = dateOf(rel, html);
     let graph;
     if (p) graph = projectGraph(p, url, title, description);
     else if (path === "work")
       graph = [
-        webPage("CollectionPage", url, title, description, image, {
+        webPage("CollectionPage", url, title, description, image, dates[url], {
           mainEntity: { "@type": "ItemList", numberOfItems: PROJECTS.length, itemListElement: PROJECTS.map((q, i) => ({ "@type": "ListItem", position: i + 1, name: `${q.name}: ${what(q)}`, url: `${SITE}/work/${q.slug}` })) },
         }),
         crumbs(["Home", `${SITE}/`], ["Work", url]),
@@ -188,12 +213,12 @@ export function makeSeo({ DIST, PROJECTS, TEAM }) {
       ];
     else if (path === "about")
       graph = [
-        webPage("AboutPage", url, title, description, image, { mainEntity: STUDIO }),
+        webPage("AboutPage", url, title, description, image, dates[url], { mainEntity: STUDIO }),
         crumbs(["Home", `${SITE}/`], ["About", url]),
         { ...studioFull, employee: (TEAM || []).filter((m) => !/^Sanjai/.test(m.name)).map((m) => ({ "@type": "Person", name: m.name, jobTitle: m.role })) },
         FOUNDER,
       ];
-    else graph = [webPage("WebPage", url, title, description, image), studioShort];
+    else graph = [webPage("WebPage", url, title, description, image, dates[url]), studioShort];
     pictures[url] ||= [];
     return html
       .replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`)
@@ -214,12 +239,13 @@ export function makeSeo({ DIST, PROJECTS, TEAM }) {
     const title = plain(html.match(/<title>([^<]*)<\/title>/)[1]);
     const description = plain(html.match(/<meta\s+name="description"\s+content="([^"]*)"/)[1]);
     const image = sharePicture("home");
+    dates[url] = dateOf("index.html", html);
     faq = [...html.matchAll(/<summary>([\s\S]*?)<\/summary>\s*<div class="faq-body">([\s\S]*?)<\/div>/g)].map((m) => [plain(m[1]), plain(m[2])]);
     const graph = [
       studioFull,
       FOUNDER,
       { "@type": "WebSite", "@id": `${SITE}/#website`, url, name: "Code Constellation", description: ABOUT_US, inLanguage: "en", publisher: STUDIO },
-      webPage("WebPage", url, title, description, image, { about: STUDIO }),
+      webPage("WebPage", url, title, description, image, dates[url], { about: STUDIO }),
       { "@type": "FAQPage", "@id": `${url}#faq`, isPartOf: { "@id": `${url}#page` }, mainEntity: faq.map(([q, t]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: t } })) },
     ];
     pictures[url] = [image];
@@ -233,7 +259,7 @@ export function makeSeo({ DIST, PROJECTS, TEAM }) {
     writeFileSync(
       join(DIST, "sitemap.xml"),
       `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${pages
-        .map((u) => `  <url><loc>${u}</loc><lastmod>${UPDATED}</lastmod>${(pictures[u] || []).map((i) => `<image:image><image:loc>${i}</image:loc></image:image>`).join("")}</url>`)
+        .map((u) => `  <url><loc>${u}</loc><lastmod>${dates[u]}</lastmod>${(pictures[u] || []).map((i) => `<image:image><image:loc>${i}</image:loc></image:image>`).join("")}</url>`)
         .join("\n")}\n</urlset>\n`,
     );
     writeFileSync(
@@ -305,6 +331,7 @@ ${faq.map(([q, t]) => `### ${q}\n\n${t}`).join("\n\n")}
 `,
     );
     writeFileSync(join(DIST, `${INDEXNOW}.txt`), INDEXNOW);
+    writeFileSync(DATES_FILE, `{\n${Object.keys(DATES).sort().map((k) => `  ${JSON.stringify(k)}: ${JSON.stringify(DATES[k])}`).join(",\n")}\n}\n`);
   }
 
   /* ---------- on Vercel the pages live at /work, not /work.html: point every link straight there ---------- */
@@ -313,6 +340,15 @@ ${faq.map(([q, t]) => `### ${q}\n\n${t}`).join("\n\n")}
     // /services and /contact are the homepage at that place: see "rewrites" in vercel.json and PLACES in site.js.
     const neat = (path) => path.replace(/\.html$/, "").replace(/\/index$/, "/");
     const spot = (path, hash) => (path === "/" && /^#(services|contact)$/.test(hash) ? `/${hash.slice(1)}` : path + (hash === "#top" ? "" : hash));
+    // Every file gets a fingerprint of its content. Browsers may keep it for a year (vercel.json), and
+    // the moment a file changes it has a new address, so nobody ever sees an old one.
+    const prints = new Map();
+    const stamp = (address, rel) => {
+      const bare = address.split("?")[0];
+      const path = decodeURIComponent(new URL(bare, `${SITE}/${rel}`).pathname);
+      if (!prints.has(path)) prints.set(path, existsSync(join(DIST, path)) ? print(readFileSync(join(DIST, path))) : "");
+      return prints.get(path) ? `${bare}?v=${prints.get(path)}` : address;
+    };
     for (const rel of rels) {
       const file = join(DIST, rel);
       const own = neat(`/${rel}`);
@@ -325,7 +361,9 @@ ${faq.map(([q, t]) => `### ${q}\n\n${t}`).join("\n\n")}
           if (rel === "404.html") return m; // shown at any address
           n += 1;
           return `href="${spot(own, hash)}"`;
-        });
+        })
+        .replace(/\b(src|href|poster|data-poster|data-later)="(?!https?:|data:)([^"#]+?\.(?:css|js|svg|png|jpg|webp|avif)(?:\?[^"]*)?)"/g, (m, attr, address) => `${attr}="${stamp(address, rel)}"`)
+        .replace(/\bsrcset="([^"]+)"/g, (m, list) => `srcset="${list.split(",").map((one) => one.trim().split(/\s+/)).map(([address, ...size]) => [stamp(address, rel), ...size].join(" ")).join(", ")}"`);
       writeFileSync(file, html);
     }
     console.log(`clean links: ${n} in ${rels.length} pages`);

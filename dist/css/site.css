@@ -464,7 +464,7 @@ dialog .close:hover {
   padding: clamp(48px, 7vw, 110px) clamp(20px, 4vw, 64px) 0;
 }
 .site-footer .eyebrow {
-  color: var(--lavender);
+  color: #d2d3f4; /* lavender, a touch lighter: readable on the blue */
 }
 .footer-top {
   display: grid;

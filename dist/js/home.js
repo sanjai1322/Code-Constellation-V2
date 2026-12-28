@@ -16,6 +16,16 @@
   const Motion = (window.CC && window.CC.motion) || { paused: false, on: () => {} };
   const sfx = (name, data) => window.CC && window.CC.sfx && window.CC.sfx(name, data);
 
+  /* ================= Work that can wait runs in small pieces, in page order ================= */
+  const jobs = [];
+  const nextJob = () => {
+    jobs.shift()();
+    if (jobs.length) setTimeout(nextJob);
+  };
+  const later = (job) => {
+    if (jobs.push(job) === 1) setTimeout(nextJob);
+  };
+
   /* ================= Pictures further down wait until they are near ================= */
   // The first seconds belong to the hero: nothing else may fight it for the line.
   const whenNear = (el, fn, margin = "120% 0px") => {
@@ -28,7 +38,11 @@
     }, { rootMargin: margin });
     io.observe(el);
   };
-  whenNear($(".sky"), (el) => el.classList.add("is-near")); // its night sky is a CSS background
+  // Once the hero stands: the pictures right below it, then the flight when it comes closer.
+  CC.onReveal(() => {
+    $$("img[data-later]").forEach((img) => (img.src = img.dataset.later));
+    whenNear($(".sky"), (el) => el.classList.add("is-near"), "170% 0px"); // see home-work.css
+  });
   $$("video[data-poster]").forEach((v) => whenNear(v.parentElement, () => (v.poster = v.dataset.poster)));
 
   /* ================= Clips: play only while visible ================= */
@@ -551,7 +565,6 @@
         end: () => "+=" + innerHeight * (mobileQuery.matches ? 1.1 : 1.6),
         pin: true,
         scrub: 0.4,
-        invalidateOnRefresh: true,
       },
     });
     tl.fromTo(chars, { color: "#c9caee" }, { color: "#2f6bff", stagger: 0.02, duration: 0.15 }, 0)
@@ -563,7 +576,7 @@
   }
 
   /* ================= Headings: reveal + playful letter hover ================= */
-  $$(".split-heading").forEach((heading) => {
+  $$(".split-heading").forEach((heading) => later(() => {
     const chars = splitChars(heading);
     if (reduced) return;
     gsap.from(chars, {
@@ -593,10 +606,10 @@
     heading.addEventListener("pointerleave", () =>
       gsap.to(chars, { y: 0, rotation: 0, duration: 0.9, ease: "elastic.out(1, 0.35)", stagger: 0.006, overwrite: "auto" }),
     );
-  });
+  }));
 
   /* ================= Services journey ================= */
-  (() => {
+  later(() => {
     const journey = $(".journey");
     if (!journey) return;
     const svg = $(".journey-svg", journey);
@@ -628,6 +641,7 @@
     const buddy = $(".marker-buddy", svg);
     const poseSrc = (i) => `/hero/companion-pose-${i}.webp?v=1`;
     whenNear(journey, () => {
+      if (buddy && !buddy.hasAttribute("href")) buddy.setAttribute("href", poseSrc(pose));
       for (let i = 2; i <= POSES; i++) new Image().src = poseSrc(i);
     });
     let pose = 1;
@@ -842,10 +856,10 @@
         raf = requestAnimationFrame(rebuild);
       }).observe(journey);
     }
-  })();
+  });
 
   /* ================= Proof deck: drag, swipe, buttons, keys ================= */
-  (() => {
+  later(() => {
     const deck = $(".deck");
     if (!deck) return;
     const cards = $$(".deck-card", deck);
@@ -958,10 +972,10 @@
         scrollTrigger: { trigger: deck, start: "top 85%", once: true },
       });
     }
-  })();
+  });
 
   /* ================= FAQ: animated open / close, one at a time ================= */
-  (() => {
+  later(() => {
     const items = $$(".faq-list details");
     const animate = (el, from, to, done) => {
       if (reduced || !el.animate) return done();
@@ -1028,5 +1042,5 @@
         scrollTrigger: { trigger: ".faq", start: "top 75%", once: true },
       });
     }
-  })();
+  });
 })();

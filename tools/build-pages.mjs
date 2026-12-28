@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { makeSeo } from "./seo.mjs"; // titles, share cards, structured data, sitemap, llms.txt
 
 const DIST = join(dirname(fileURLToPath(import.meta.url)), "..", "dist");
-const V = "57";
+const V = "59";
 const EMAIL = "codeconstellation.business@gmail.com";
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -1580,7 +1580,7 @@ function head({ title, description, css, base }) {
     <title>${esc(title)}</title>
     <meta name="description" content="${esc(description)}" />
     <link rel="icon" href="${base}assets/cc-mark-light.svg" />
-    <link rel="preload" href="${base}assets/font-1.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="${base}assets/font-1-core.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="${base}assets/fonts.css" />
     <link rel="stylesheet" href="${base}css/site.css?v=${V}" />
     <link rel="stylesheet" href="${base}css/${css}.css?v=${V}" />

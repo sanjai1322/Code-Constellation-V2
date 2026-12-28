@@ -19,8 +19,12 @@
   inset: -4%;
   background: url("../assets/home/nebula.webp") 50% 50% / cover;
 }
+/* 24 websites, two planets and a night sky: they load when the visitor gets near */
 html.js .sky:not(.is-near) .sky-nebula {
-  background-image: none; /* loads when the visitor gets near */
+  background-image: none;
+}
+html.motion .sky:not(.is-near) :is(.sky-field, .sky-home, .sky-new) {
+  display: none !important;
 }
 .is-flight .sky-nebula,
 .is-flight .sky-copy {
@@ -115,7 +119,8 @@ html.js .sky:not(.is-near) .sky-nebula {
   margin-top: clamp(40px, 5vw, 90px);
 }
 
-/* the flight */
+/* the flight: its full height is there from the start, so nothing below it moves or loads too early */
+html.motion .sky,
 .sky.is-flight {
   height: 510svh;
 }
@@ -316,6 +321,7 @@ html.js .sky:not(.is-near) .sky-nebula {
 }
 
 @media (max-width: 760px), (max-aspect-ratio: 9 / 10) {
+  html.motion .sky,
   .sky.is-flight {
     height: 465svh;
   }
@@ -505,7 +511,7 @@ html.js .sky:not(.is-near) .sky-nebula {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: #7b80a8;
+  color: #5f6592;
   transition: color 0.3s;
 }
 .reel-tabs button::before {

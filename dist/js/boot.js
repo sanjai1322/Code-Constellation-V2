@@ -6,6 +6,7 @@
   // Addresses that open further down the homepage: we place them ourselves once pins and fonts have settled.
   if ((location.hash || /^\/(services|contact)\/?$/.test(location.pathname)) && "scrollRestoration" in history) history.scrollRestoration = "manual";
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  d.classList.add("motion");
   var turned = false; // came through one of our own links: the curtain is already closed
   try {
     turned = !!sessionStorage.getItem("cc-nav");

@@ -247,11 +247,14 @@
   if (location.hash) showAddress(isHome && here === "/" ? "/" : location.pathname);
   if (hasGsap) ScrollTrigger.addEventListener("refresh", () => requestAnimationFrame(reanchor));
   const fontsReady = document.fonts ? document.fonts.ready : Promise.resolve();
+  // ScrollTrigger measures by itself on load. Only letters that arrive after that need one more round.
+  let lettersIn = false;
+  addEventListener("load", () => (lettersIn = !document.fonts || document.fonts.status === "loaded"), { once: true });
   addEventListener(
     "load",
     () =>
       fontsReady.then(() => {
-        if (hasGsap) ScrollTrigger.refresh();
+        if (hasGsap && !lettersIn) setTimeout(() => ScrollTrigger.refresh());
         requestAnimationFrame(reanchor);
         [400, 1000, 2000, 3200].forEach((t) => setTimeout(reanchor, t));
         setTimeout(release, 3600);

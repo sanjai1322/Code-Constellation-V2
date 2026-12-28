@@ -98,7 +98,7 @@
       more.href = s.dataset.href;
       more.setAttribute("aria-label", "View project: " + s.dataset.name);
       live.href = s.dataset.live;
-      live.setAttribute("aria-label", "Open the " + s.dataset.name + " website in a new tab");
+      live.setAttribute("aria-label", "Open the website: " + s.dataset.name + ", in a new tab");
     };
     if (still) return put();
     gsap.killTweensOf(line);
