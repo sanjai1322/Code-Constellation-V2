@@ -2333,7 +2333,7 @@ function threePage() {
             <button class="cta" type="button" data-live="${base}play/breathe-out"><span class="label">Start</span>${arrowChip}</button>
           </div>
         </div>
-        <p class="three-note">Breathe Out, a small 3D world we made. It loads when you press start, about 9 MB. <a href="${base}work/breathe-out.html">Read how we made it</a></p>
+        <p class="three-note">Breathe Out, a small 3D world we made. It loads when you press start, about 7 MB. <a href="${base}work/breathe-out.html">Read how we made it</a></p>
       </section>
 
       <section class="three-kinds" aria-labelledby="three-kinds-title">

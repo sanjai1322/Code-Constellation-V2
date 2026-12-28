@@ -47,6 +47,31 @@ Everything lives in `tools/seo.mjs`: the title and description Google shows for 
 - On Vercel the build also turns `/work.html` links into `/work`, so nothing goes through a redirect.
 - Addresses never show a `#`. `/services` and `/contact` are the home page opened at that place: `rewrites` in `vercel.json`, `PLACES` in `dist/js/site.js`.
 
+## Contact form
+
+The form (`contactDialog` in `tools/build-pages.mjs`, sending in `dist/js/site.js`) posts to our own Google script "Website form". The script saves the enquiry in the tab Enquiries of the Google Sheet "Code Constellation website" and emails codeconstellation.business@gmail.com. Reply in Gmail goes to the visitor. If Google cannot be reached, the visitor sees it, keeps the text and gets a link that opens the email app with everything filled in.
+
+- Code: `tools/google/form`. It belongs to the Sheet (Extensions, Apps Script) in the account sanjai131418@gmail.com. The copy here has no key.
+- After a change in Google: Deploy, Manage deployments, pencil, New version. That keeps the address. A "New deployment" would make a new address, and then `FORM` in `build-pages.mjs` has to change.
+- Every morning at about 10:30 the script tests the form through the address it finds on the live /contact page and opens the main pages. Results: tab Checks.
+- Robots: a hidden field (`homepage`) marks them as Spam in the Sheet, without an email. At most 30 enquiries in ten minutes.
+
+## Numbers
+
+- Visitors: Metricool, brand sanjai.builds, website codeconstellation.in. `dist/js/site.js` asks for their counting picture, with no cookie and no outside script. Only codeconstellation.in is counted.
+- Do not count ourselves: open https://codeconstellation.in/?team once in each browser we use. That browser is never counted again.
+- Google: `tools/google/numbers`, a second script. Every morning at about 10:00 it reads Search Console and hands the numbers to the form script, which writes them into the Sheet. It uses the Google Cloud project "Code Constellation" (id code-constellation). The form does not depend on it.
+- The daily report is a scheduled task in Claude: "Code Constellation daily website report", 11:24.
+- `/privacy` says in plain words what the form and the counter do. Change it when they change.
+
+## 3D websites page
+
+`/3d-websites` is for people who search for a studio that builds 3D websites: `threePage` in `tools/build-pages.mjs`, `three.css`, `three.js`. Its search words are in `tools/seo.mjs`, its share picture is `dist/assets/share/3d-websites.jpg`.
+
+- `SHOW_3D_PAGE = false`: online, but no page links to it and search engines are told to leave it out. `true`: linked from Home (3D and motion card), Work and the footer, and listed in the sitemap and `llms.txt`.
+- "Start" opens `/play/breathe-out` full screen. It is only loaded then (about 7 MB).
+- The questions are in `THREE_ASKED`. No prices, no promises about time.
+
 ## The opening of the home page
 
 The loading screen is at the top of `dist/index.html` (markup and logic) and in `dist/css/home.css` (`.opening`). It waits for the letters, the hero pictures and the scripts, never longer than 6.5 seconds, and only shows on a fresh visit or a reload. What is further down the page loads later on purpose: pictures with `data-later` and `data-poster`, the flight (`.sky.is-near`), and the `later()` jobs in `dist/js/home.js`. Keep the hero pictures in both formats (`.avif` and `.webp`).
