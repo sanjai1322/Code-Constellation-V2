@@ -7,7 +7,7 @@ import { SITE } from "./seo.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DIST = join(HERE, "..", "dist");
-const pages = ["index.html", "work.html", "about.html", ...readdirSync(join(DIST, "work")).filter((f) => f.endsWith(".html")).sort().map((f) => `work/${f}`)];
+const pages = ["index.html", "work.html", "about.html", "privacy.html", ...readdirSync(join(DIST, "work")).filter((f) => f.endsWith(".html")).sort().map((f) => `work/${f}`)];
 const must = [];
 const note = [];
 const words = (s) => s.replace(/<(script|style|svg)[\s\S]*?<\/\1>/g, " ").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();

@@ -48,6 +48,7 @@ const PROJECT = {
 const PAGE = {
   about: ["About Code Constellation | Creative technology studio, India", "Code Constellation is a creative technology studio founded by Sanjai K in Tamil Nadu, India. One team for brand, websites, 3D, AI automation and growth."],
   work: ["Work: 3D websites, brands and AI projects | Code Constellation", "Websites, brand identities, 3D worlds and AI automations by Code Constellation. Open the projects, from jewellery and hotels to property, food and clinics."],
+  privacy: ["Privacy | Code Constellation", "How Code Constellation handles your details: what the contact form saves, how visits are counted, and how to have your data corrected or deleted."],
 };
 /* The same seven services, in the same words, as the "This is our thing" section of the home page. */
 const SERVICES = [
@@ -101,6 +102,7 @@ const studioFull = {
   slogan: "From idea to orbit.",
   description: ABOUT_US,
   email: EMAIL,
+  sameAs: ["https://www.instagram.com/codeconstellation/", "https://www.linkedin.com/company/code-constellations/"],
   contactPoint: { "@type": "ContactPoint", contactType: "sales", email: EMAIL, url: `${SITE}/contact` },
   address: { "@type": "PostalAddress", addressRegion: "Tamil Nadu", addressCountry: "IN" },
   areaServed: "Worldwide",
@@ -255,7 +257,7 @@ export function makeSeo({ DIST, PROJECTS, TEAM }) {
 
   /* ---------- the files that search engines and AI assistants read ---------- */
   function files() {
-    const pages = [`${SITE}/`, `${SITE}/work`, `${SITE}/about`, ...PROJECTS.map((p) => `${SITE}/work/${p.slug}`)];
+    const pages = [`${SITE}/`, `${SITE}/work`, `${SITE}/about`, ...PROJECTS.map((p) => `${SITE}/work/${p.slug}`), `${SITE}/privacy`];
     writeFileSync(
       join(DIST, "sitemap.xml"),
       `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${pages
@@ -312,6 +314,7 @@ Sitemap: ${SITE}/sitemap.xml
 - [Home](${SITE}/): the studio, its services and common questions
 - [Work](${SITE}/work): all ${PROJECTS.length} projects
 - [About](${SITE}/about): mission, values, how we work and the team
+- [Privacy](${SITE}/privacy): what the contact form saves and how visits are counted
 
 ## Services
 

@@ -18,7 +18,6 @@ function doPost(e) {
   const p = (e && e.parameter) || {};
   try {
     if (p.key) return say(p.key === KEY ? takeNumbers(JSON.parse(p.numbers)) : { ok: false });
-    if (p.company) return say({ ok: true }); // people never see this field, only robots fill it in
     const name = clean(p.name, 120).replace(/\s+/g, " ");
     const email = clean(p.email, 160);
     const brief = clean(p.brief, 4000);
@@ -35,31 +34,48 @@ function doPost(e) {
     const time = new Date();
     const page = clean(p.page, 200);
     const from = clean(p.from, 200);
-    tab("Enquiries").appendRow([time, text(name), text(email), text(brief), text(page), text(from), "New", ""]);
-    MailApp.sendEmail({
-      to: INBOX,
-      replyTo: email,
-      name: "Code Constellation website",
-      subject: "New enquiry from the website: " + name,
-      body: [
-        "Name: " + name,
-        "Email: " + email,
-        "",
-        brief,
-        "",
-        "Page: " + (page || "not known"),
-        "Came from: " + (from || "typed the address or not known"),
-        "Time: " + Utilities.formatDate(time, ZONE, "d MMM yyyy, HH:mm") + " in India",
-        "",
-        "Press Reply to answer. Your answer goes to the visitor.",
-      ].join("\n"),
-    });
+    const robot = Boolean(p.homepage); // people never see this field, only robots fill it in
+    // The Sheet and the email do not wait for each other. One of the two is enough to have the enquiry.
+    const failed = [];
+    try {
+      tab("Enquiries").appendRow([time, text(name), text(email), text(brief), text(page), text(from), robot ? "Spam" : "New", ""]);
+    } catch (err) {
+      failed.push("Not saved in the Sheet: " + err);
+    }
+    try {
+      if (!robot) sendMail(name, email, brief, page, from, time);
+    } catch (err) {
+      failed.push("No email sent: " + err);
+    }
+    failed.forEach((f) => quietly(() => note("Form", "Problem", f)));
+    if (failed.length === 2) return say({ ok: false, why: "error" });
     cache.put(mark, "1", 600);
     return say({ ok: true });
   } catch (err) {
-    note("Form", "Problem", String(err));
+    quietly(() => note("Form", "Problem", String(err)));
     return say({ ok: false, why: "error" });
   }
+}
+
+function sendMail(name, email, brief, page, from, time) {
+  MailApp.sendEmail({
+    to: INBOX,
+    replyTo: email,
+    name: "Code Constellation website",
+    subject: "New enquiry from the website: " + name,
+    body: [
+      "Name: " + name,
+      "Email: " + email,
+      "",
+      brief,
+      "",
+      "Page: " + (page || "not known"),
+      "Came from: " + (from || "not known"),
+      "Time: " + Utilities.formatDate(time, ZONE, "d MMM yyyy, HH:mm") + " in India",
+      "",
+      "Press Reply to answer. Your answer goes to the visitor.",
+    ].join("\n"),
+  });
 }
 
 function doGet() {
@@ -117,6 +133,13 @@ function takeNumbers(sent) {
 }
 
 /* ---------- Helpers ---------- */
+function quietly(job) {
+  try {
+    job();
+  } catch (err) {
+    console.error(err);
+  }
+}
 function attempt(what, job) {
   try {
     note(what, "OK", job());

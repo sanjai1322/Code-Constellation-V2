@@ -300,13 +300,69 @@
       if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close();
     });
   });
-  document.querySelector(".contact-form")?.addEventListener("submit", (event) => {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    const subject = `Project enquiry: ${data.get("name")}`;
-    const body = `Hello Code Constellation,\n\n${data.get("brief")}\n\nName: ${data.get("name")}\nEmail: ${data.get("email")}`;
-    location.href = `mailto:codeconstellation.business@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  });
+
+  /* ---------- Where a visit began. Only for our own list of enquiries: no cookie, gone with the tab. ---------- */
+  let cameFrom = "";
+  try {
+    cameFrom = sessionStorage.getItem("cc-from") || "";
+    if (!cameFrom) {
+      const before = document.referrer ? new URL(document.referrer).host : "";
+      cameFrom = new URLSearchParams(location.search).get("utm_source") || (before !== location.host && before) || "direct";
+      sessionStorage.setItem("cc-from", cameFrom);
+    }
+  } catch {}
+
+  /* ---------- The contact form: our Google script saves the enquiry and emails the studio (tools/google/form) ---------- */
+  const form = document.querySelector(".contact-form");
+  if (form) {
+    const dialog = form.closest("dialog");
+    const button = form.querySelector(".cta");
+    const label = button.querySelector(".label");
+    const note = form.querySelector(".form-note");
+    const done = dialog.querySelector(".contact-done");
+    const words = { button: label.textContent, note: note.innerHTML };
+    const busy = (on) => {
+      label.textContent = on ? "Sending" : words.button;
+      if (on) button.setAttribute("aria-busy", "true");
+      else button.removeAttribute("aria-busy");
+    };
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (button.hasAttribute("aria-busy")) return;
+      const data = new URLSearchParams(new FormData(form));
+      data.set("page", location.pathname);
+      data.set("from", cameFrom);
+      busy(true);
+      note.classList.remove("is-problem");
+      note.innerHTML = words.note;
+      let sent = false;
+      try {
+        const answer = await fetch(form.action, { method: "POST", body: data, signal: AbortSignal.timeout?.(25000) });
+        sent = (await answer.json()).ok === true;
+      } catch {}
+      busy(false);
+      if (!sent) {
+        // Nothing they wrote is lost: it stays in the form, and the link carries it into their email app.
+        const mail = document.createElement("a");
+        const name = data.get("name").trim();
+        mail.href = `mailto:codeconstellation.business@gmail.com?subject=${encodeURIComponent(`Project enquiry: ${name}`)}&body=${encodeURIComponent(`${data.get("brief").trim()}\n\n${name}\n${data.get("email").trim()}`)}`;
+        mail.textContent = "send it by email";
+        note.classList.add("is-problem");
+        note.replaceChildren("That did not go through. Please try again, or ", mail, ".");
+        return;
+      }
+      const first = data.get("name").trim().split(/\s+/)[0];
+      done.querySelector("h3").textContent = first.length > 1 && first.length < 18 ? `Thank you, ${first}.` : "Thank you.";
+      dialog.classList.add("is-sent");
+      dialog.scrollTop = 0;
+      done.focus({ preventScroll: true });
+      CC.sfx("success");
+      if (hasGsap && !CC.reduced) gsap.from(done.children, { y: 18, opacity: 0, duration: 0.5, ease: "power3.out", stagger: 0.06, clearProps: "transform,opacity" });
+      form.reset();
+    });
+    dialog.querySelector("[data-close]")?.addEventListener("click", () => dialog.close());
+    dialog.addEventListener("close", () => dialog.classList.remove("is-sent"));
+  }
 
   // codeconstellation.in/contact opens the form.
   if (arrived && arrived.tagName === "DIALOG") CC.onReveal(() => setTimeout(() => openDialog(arrived), 500));
@@ -508,6 +564,23 @@
     fit();
     (document.fonts ? document.fonts.ready : Promise.resolve()).then(fit);
     new ResizeObserver(fit).observe(wordmark.parentElement);
+  }
+
+  /* ---------- Counting visits ----------
+     One tiny picture from Metricool, asked for the way their own counter does it: no cookie and no outside script.
+     Our own visits: open codeconstellation.in/?team once in a browser, and that browser is never counted again. */
+  const count = () => {
+    try {
+      if (/[?&]team\b/.test(location.search)) localStorage.setItem("cc-team", "1");
+      if (localStorage.getItem("cc-team")) return;
+    } catch {}
+    const visit = new URLSearchParams({ hash: "ab6e7bdc2368456727dca7a33807cdfb", u: location.href, bw: innerWidth, bh: innerHeight });
+    if (document.referrer) visit.set("ref", document.referrer);
+    new Image().src = `https://tracker.metricool.com/c3po.jpg?${visit}`;
+  };
+  if (location.hostname === "codeconstellation.in" && !navigator.webdriver) {
+    if (document.prerendering) document.addEventListener("prerenderingchange", count, { once: true });
+    else count();
   }
 
   reducedQuery.addEventListener("change", () => location.reload());

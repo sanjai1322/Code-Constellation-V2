@@ -27,15 +27,15 @@
     <link rel="icon" href="../assets/cc-mark-light.svg" />
     <link rel="preload" href="../assets/font-1-core.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="../assets/fonts.css" />
-    <link rel="stylesheet" href="../css/site.css?v=60" />
-    <link rel="stylesheet" href="../css/case.css?v=60" />
-    <script src="../js/boot.js?v=60"></script>
+    <link rel="stylesheet" href="../css/site.css?v=61" />
+    <link rel="stylesheet" href="../css/case.css?v=61" />
+    <script src="../js/boot.js?v=61"></script>
     <script src="../assets/gsap.min.js" defer></script>
     <script src="../assets/ScrollTrigger.min.js" defer></script>
     <script src="../assets/lenis.min.js" defer></script>
-    <script src="../js/site.js?v=60" defer></script>
-    <script src="../js/case.js?v=60" defer></script>
-    <script src="../js/sound.js?v=60" defer></script>
+    <script src="../js/site.js?v=61" defer></script>
+    <script src="../js/case.js?v=61" defer></script>
+    <script src="../js/sound.js?v=61" defer></script>
   </head>
   <body id="top">
     <div class="curtain" aria-hidden="true">
@@ -157,7 +157,7 @@
       </div>
       <div class="footer-bottom">
         <a class="brand" href="../index.html"><img src="../assets/cc-mark-light.svg" alt="" width="34" height="34" /><span>Code Constellation</span></a>
-        <span>© 2026 Code Constellation</span>
+        <span>© 2026 Code Constellation <a class="footer-link" href="../privacy.html">Privacy</a></span>
         <a class="footer-link" href="#top">Back to top ↑</a>
       </div>
       <p class="footer-wordmark" aria-hidden="true">Code Constellation</p>
@@ -169,14 +169,21 @@
       <p class="eyebrow">Start a conversation</p>
       <h2 id="contact-title">What are you working on?</h2>
       <p>Tell us a little about your idea, your goals and your timeline.</p>
-      <form class="contact-form">
-        <label>Your name<input name="name" autocomplete="name" required placeholder="Name" /></label>
-        <label>Your email<input name="email" type="email" autocomplete="email" required placeholder="you@company.com" /></label>
-        <label>What do you have in mind?<textarea name="brief" required rows="3" placeholder="A brand, a website, a better way of working…"></textarea></label>
-        <button class="cta" type="submit"><span class="label">Open email draft</span><span class="arrow-chip"></span></button>
-        <p class="form-note">Opens your email app with your brief. Nothing is sent automatically.</p>
+      <form class="contact-form" action="https://script.google.com/macros/s/AKfycbyb92gGhBT9MN-61Ndu4ukpCm7MpEpqNlbcN__mqReDHGDMx7oekV6AM8kRHGFg7iPyqA/exec" method="post">
+        <label>Your name<input name="name" autocomplete="name" required maxlength="120" placeholder="Name" /></label>
+        <label>Your email<input name="email" type="email" autocomplete="email" required maxlength="160" placeholder="you@company.com" /></label>
+        <label>What do you have in mind?<textarea name="brief" required rows="3" maxlength="4000" placeholder="A brand, a website, a better way of working…"></textarea></label>
+        <label class="form-trap" aria-hidden="true">Leave this empty<input name="homepage" tabindex="-1" autocomplete="off" /></label>
+        <button class="cta" type="submit"><span class="label">Send enquiry</span><span class="arrow-chip"></span></button>
+        <p class="form-note" role="status">We use this only to answer you. <a href="../privacy.html">Privacy</a></p>
       </form>
       <a class="direct-email" href="mailto:codeconstellation.business@gmail.com">Or email us directly ↗</a>
+      <div class="contact-done" tabindex="-1">
+        <p class="eyebrow">Sent</p>
+        <h3>Thank you.</h3>
+        <p>Your enquiry is with us. We will answer you by email.</p>
+        <button class="cta" type="button" data-close><span class="label">Back to the page</span><span class="arrow-chip"></span></button>
+      </div>
     </dialog>
     <div class="dock">
       <button class="dock-btn sound-toggle" type="button" aria-pressed="false">

@@ -17,6 +17,7 @@
 - [Home](https://codeconstellation.in/): the studio, its services and common questions
 - [Work](https://codeconstellation.in/work): all 28 projects
 - [About](https://codeconstellation.in/about): mission, values, how we work and the team
+- [Privacy](https://codeconstellation.in/privacy): what the contact form saves and how visits are counted
 
 ## Services
 

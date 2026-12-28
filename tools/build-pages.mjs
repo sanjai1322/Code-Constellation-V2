@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { makeSeo } from "./seo.mjs"; // titles, share cards, structured data, sitemap, llms.txt
 
 const DIST = join(dirname(fileURLToPath(import.meta.url)), "..", "dist");
-const V = "60";
+const V = "61";
 const EMAIL = "codeconstellation.business@gmail.com";
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -1569,8 +1569,11 @@ PROJECTS.sort((a, b) => ORDER.indexOf(a.slug) - ORDER.indexOf(b.slug));
 /* Shared layout                                                       */
 /* ------------------------------------------------------------------ */
 const arrowChip = '<span class="arrow-chip"></span>';
+/* The contact form goes to our own Google script "Website form": it saves the enquiry in the Google Sheet
+   "Code Constellation website" and emails the studio inbox. The code is in tools/google/form. */
+const FORM = "https://script.google.com/macros/s/AKfycbyb92gGhBT9MN-61Ndu4ukpCm7MpEpqNlbcN__mqReDHGDMx7oekV6AM8kRHGFg7iPyqA/exec";
 
-function head({ title, description, css, base }) {
+function head({ title, description, css, base, script = true }) {
   return `<!doctype html>
 <html lang="en" data-page="${css}">
   <head>
@@ -1589,8 +1592,7 @@ function head({ title, description, css, base }) {
     <script src="${base}assets/ScrollTrigger.min.js" defer></script>
     <script src="${base}assets/lenis.min.js" defer></script>
     <script src="${base}js/site.js?v=${V}" defer></script>
-    <script src="${base}js/${css}.js?v=${V}" defer></script>
-    <script src="${base}js/sound.js?v=${V}" defer></script>
+${script ? `    <script src="${base}js/${css}.js?v=${V}" defer></script>\n` : ""}    <script src="${base}js/sound.js?v=${V}" defer></script>
   </head>
   <body id="top">
     <div class="curtain" aria-hidden="true">
@@ -1617,6 +1619,33 @@ function header({ base, current }) {
         <button class="cta" type="button" data-contact><span class="label">Let’s talk</span>${arrowChip}</button>
       </div>
     </header>
+`;
+}
+
+/* The contact form. The home page gets the same one, see the end of this file. */
+function contactDialog(base) {
+  return `    <dialog id="contact" aria-labelledby="contact-title">
+      <button class="close" type="button" aria-label="Close contact dialog">×</button>
+      <img class="dialog-mascot" src="${base}assets/characters/mascot-hello.webp?v=2" alt="" width="727" height="900" loading="lazy" decoding="async" />
+      <p class="eyebrow">Start a conversation</p>
+      <h2 id="contact-title">What are you working on?</h2>
+      <p>Tell us a little about your idea, your goals and your timeline.</p>
+      <form class="contact-form" action="${FORM}" method="post">
+        <label>Your name<input name="name" autocomplete="name" required maxlength="120" placeholder="Name" /></label>
+        <label>Your email<input name="email" type="email" autocomplete="email" required maxlength="160" placeholder="you@company.com" /></label>
+        <label>What do you have in mind?<textarea name="brief" required rows="3" maxlength="4000" placeholder="A brand, a website, a better way of working…"></textarea></label>
+        <label class="form-trap" aria-hidden="true">Leave this empty<input name="homepage" tabindex="-1" autocomplete="off" /></label>
+        <button class="cta" type="submit"><span class="label">Send enquiry</span>${arrowChip}</button>
+        <p class="form-note" role="status">We use this only to answer you. <a href="${base}privacy.html">Privacy</a></p>
+      </form>
+      <a class="direct-email" href="mailto:${EMAIL}">Or email us directly ↗</a>
+      <div class="contact-done" tabindex="-1">
+        <p class="eyebrow">Sent</p>
+        <h3>Thank you.</h3>
+        <p>Your enquiry is with us. We will answer you by email.</p>
+        <button class="cta" type="button" data-close><span class="label">Back to the page</span>${arrowChip}</button>
+      </div>
+    </dialog>
 `;
 }
 
@@ -1654,28 +1683,13 @@ function footer({ base }) {
       </div>
       <div class="footer-bottom">
         <a class="brand" href="${base}index.html"><img src="${base}assets/cc-mark-light.svg" alt="" width="34" height="34" /><span>Code Constellation</span></a>
-        <span>© 2026 Code Constellation</span>
+        <span>© 2026 Code Constellation <a class="footer-link" href="${base}privacy.html">Privacy</a></span>
         <a class="footer-link" href="#top">Back to top ↑</a>
       </div>
       <p class="footer-wordmark" aria-hidden="true">Code Constellation</p>
     </footer>
 
-    <dialog id="contact" aria-labelledby="contact-title">
-      <button class="close" type="button" aria-label="Close contact dialog">×</button>
-      <img class="dialog-mascot" src="${base}assets/characters/mascot-hello.webp?v=2" alt="" width="727" height="900" loading="lazy" decoding="async" />
-      <p class="eyebrow">Start a conversation</p>
-      <h2 id="contact-title">What are you working on?</h2>
-      <p>Tell us a little about your idea, your goals and your timeline.</p>
-      <form class="contact-form">
-        <label>Your name<input name="name" autocomplete="name" required placeholder="Name" /></label>
-        <label>Your email<input name="email" type="email" autocomplete="email" required placeholder="you@company.com" /></label>
-        <label>What do you have in mind?<textarea name="brief" required rows="3" placeholder="A brand, a website, a better way of working…"></textarea></label>
-        <button class="cta" type="submit"><span class="label">Open email draft</span>${arrowChip}</button>
-        <p class="form-note">Opens your email app with your brief. Nothing is sent automatically.</p>
-      </form>
-      <a class="direct-email" href="mailto:${EMAIL}">Or email us directly ↗</a>
-    </dialog>
-    <div class="dock">
+${contactDialog(base)}    <div class="dock">
       <button class="dock-btn sound-toggle" type="button" aria-pressed="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4Z" /><path class="sound-wave" d="M16 8c3 2 3 6 0 8m3-11c5 4 5 10 0 14" /></svg>
         <span>Sound off</span>
@@ -2271,6 +2285,33 @@ ${p.notes.map((n) => `          <li>${esc(n)}</li>`).join("\n")}
 }
 
 /* ------------------------------------------------------------------ */
+/* Privacy: say here what the form and the visitor counter really do.   */
+/* ------------------------------------------------------------------ */
+function privacyPage() {
+  const base = "";
+  const parts = [
+    ["When you write to us", `<p>The form asks for your name, your email and what you have in mind. With it we save the time, the page you were on and the site that led you to us.</p><p>It arrives in our inbox and in our list of enquiries. Both are kept with Google. We use it to answer you and to plan the work with you. We do not sell it, and we do not put you on a mailing list.</p>`],
+    ["When you look around", `<p>We count visits with a service called Metricool, to see which pages people like. Your browser sends it the page you open, the size of your window and the site you came from. As with every website, your IP address is part of that request, and it shows the country.</p><p>No cookies are set for this, and we do not know who you are, unless you tell us.</p>`],
+    ["What stays in your browser", `<p>Your browser remembers small things for you, such as whether sound and motion are on. They never leave your device, and they are gone when you close the tab.</p>`],
+    ["Links to other places", `<p>Some projects open on other addresses, and we have pages on Instagram and LinkedIn. Once you are there, their own rules apply.</p>`],
+    ["Your details, your choice", `<p>We keep an enquiry for as long as we need it to answer you or to work with you. You can ask us what we have about you, correct it or have it deleted. One email is enough.</p><p><a class="plain-mail" href="mailto:${EMAIL}">${EMAIL}</a></p>`],
+  ];
+  const body = `
+    <main id="main" class="plain-page">
+      <p class="eyebrow">Privacy</p>
+      <h1>Your details, in plain words.</h1>
+      <p class="plain-lead">This website belongs to Code Constellation, a creative technology studio in Tamil Nadu, India. Here is what happens to your details, and what does not.</p>
+${parts.map(([title, text]) => `      <section>
+        <h2>${title}</h2>
+        <div>${text}</div>
+      </section>`).join("\n")}
+      <p class="plain-date">Last changed on 29 December 2026.</p>
+    </main>
+`;
+  return page({ base, css: "plain", script: false, current: "", title: "Privacy | Code Constellation", description: "How Code Constellation handles your details: what the contact form saves, how visits are counted, and how to have your data corrected or deleted." }, body);
+}
+
+/* ------------------------------------------------------------------ */
 /* 404                                                                 */
 /* ------------------------------------------------------------------ */
 function notFound() {
@@ -2310,6 +2351,7 @@ const out = (rel, html) => {
 };
 out("about.html", aboutPage());
 PROJECTS.forEach((p, i) => out(`work/${p.slug}.html`, p.story ? storyPage(p, i) : casePage(p, i)));
+out("privacy.html", privacyPage());
 out("404.html", notFound());
 out("work.html", workPage());
 
@@ -2431,21 +2473,23 @@ ${tabs}
       </section>`;
 }
 
-{
+/* The home page is written by hand. These parts of it are generated and sit between two markers. */
+function fillHome(name, part) {
   const file = join(DIST, "index.html");
   const html = readFileSync(file, "utf8");
-  const start = "<!-- home-work:start (generated by tools/build-pages.mjs) -->";
-  const end = "<!-- home-work:end -->";
+  const start = `<!-- ${name}:start (generated by tools/build-pages.mjs) -->`;
   const a = html.indexOf(start);
-  const z = html.indexOf(end);
-  if (a < 0 || z < 0) throw new Error("home-work markers missing in index.html");
-  writeFileSync(file, html.slice(0, a + start.length) + "\n" + homeSky() + "\n\n" + homeReel() + "\n      " + html.slice(z));
-  console.log("updated index.html: the constellation and the big screen");
+  const z = html.indexOf(`<!-- ${name}:end -->`);
+  if (a < 0 || z < 0) throw new Error(`${name} markers missing in index.html`);
+  writeFileSync(file, html.slice(0, a + start.length) + "\n" + part + html.slice(z));
 }
+fillHome("home-work", homeSky() + "\n\n" + homeReel() + "\n      ");
+fillHome("contact", contactDialog("") + "    ");
+console.log("updated index.html: the constellation, the big screen and the contact form");
 
 /* ---------- Search: the tags of the home page, then sitemap.xml, robots.txt and llms.txt ---------- */
 seo.home();
 seo.files();
-if (process.env.VERCEL) seo.cleanLinks(["index.html", "about.html", "work.html", "404.html", ...PROJECTS.map((p) => `work/${p.slug}.html`)]);
+if (process.env.VERCEL) seo.cleanLinks(["index.html", "about.html", "work.html", "privacy.html", "404.html", ...PROJECTS.map((p) => `work/${p.slug}.html`)]);
 // Only the Vercel project that owns the domain speaks up (the same repository is connected to two).
 if (process.env.VERCEL_ENV === "production" && /codeconstellation\.in$/.test(process.env.VERCEL_PROJECT_PRODUCTION_URL || "")) await seo.announce();
