@@ -841,7 +841,8 @@
     CC.lenis?.stop();
     await new Promise((done) => (document.readyState === "complete" ? done() : addEventListener("DOMContentLoaded", done, { once: true })));
     if (CC.back || arrived || CC.landing) workNow(); // further down the page nothing can wait
-    if (document.fonts) await atMost(400, document.fonts.ready);
+    void root.offsetHeight; // lay the page out once, so the browser knows which letters it needs
+    if (document.fonts) await atMost(600, document.fonts.ready);
     if (hasGsap) ScrollTrigger.refresh();
     measured = root.scrollHeight;
     const card = CC.landing?.();
