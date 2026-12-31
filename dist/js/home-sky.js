@@ -17,6 +17,9 @@
     flight();
   };
   CC.onReveal(() => {
+    // Coming back to it, or to a place close by: it has to stand before the curtain opens.
+    const r = sky.getBoundingClientRect();
+    if (r.top < innerHeight * 2 && r.bottom > -innerHeight) return begin();
     setTimeout(begin, 2600);
     if ("IntersectionObserver" in window) new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && begin(), { rootMargin: "100% 0px" }).observe(sky);
   });
@@ -200,7 +203,7 @@
     let before = 0;
     let halted = false;
     let cam = 0;
-    let last = 0;
+    let last = null;
     let passed = -1;
     let mx = 0;
     let my = 0;
@@ -233,8 +236,8 @@
       g.drawImage(glow, x - size, y - size, size * 2, size * 2);
     }
     // Far away the sky sleeps: measuring it on every frame costs more than drawing the hero.
-    let awake = !("IntersectionObserver" in window);
-    if (!awake) new IntersectionObserver(([e]) => (awake = e.isIntersecting), { rootMargin: "60px 0px" }).observe(sky);
+    let awake = true;
+    if ("IntersectionObserver" in window) new IntersectionObserver(([e]) => (awake = e.isIntersecting), { rootMargin: "60px 0px" }).observe(sky);
     function frame(time) {
       if (!awake) {
         if (slept) return;
@@ -266,6 +269,7 @@
 
       const p = clamp(-box.top / (box.height - H));
       const goal = TRIP * clamp((p - 0.035) / 0.915);
+      if (last === null) cam = last = goal; // the first look: we are already there
       cam += (goal - cam) * 0.16;
       if (Math.abs(goal - cam) < 0.0004) cam = goal;
       const speed = cam - last;

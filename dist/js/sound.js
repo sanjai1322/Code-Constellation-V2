@@ -225,7 +225,8 @@
     // the curtain closes over the page and the music leaves with it
     leave: () => {
       hit("leave", { gain: -11, pan: -0.25, panTo: 0.3 });
-      ramp(bed.gain, 0, 0.75);
+      ramp(bed.gain, 0, 0.4);
+      glide(fx.gain, 0, 0.05, ctx.currentTime + 0.28); // it is over when the curtain is closed
     },
     // the big screen: the next website slides in, and settles on its own note
     slide: ({ index = 0, dir = 1, quick } = {}) => {
@@ -515,6 +516,8 @@
     enabled = store.get(ON) === "1";
     render();
     if (!ctx) return;
+    fx.gain.cancelScheduledValues(ctx.currentTime);
+    fx.gain.value = 1;
     if (enabled && music) wake().then((ok) => ok && ramp(bed.gain, LEVEL, 0.8));
     else if (!enabled) stopMusic(0.1);
   });

@@ -8,8 +8,10 @@
   const status = document.querySelector("[data-filter-status]");
   const yours = document.querySelector(".work-yours"); // the empty planet at the end
 
-  function apply(filter) {
+  let chosen = "all";
+  function apply(filter, quiet) {
     let shown = 0;
+    chosen = filter;
     cards.forEach((card) => {
       const on = filter === "all" || card.dataset.kind === filter;
       card.hidden = !on;
@@ -18,7 +20,7 @@
     if (yours) yours.hidden = filter !== "all";
     chips.forEach((c) => c.setAttribute("aria-pressed", String(c.dataset.filter === filter)));
     if (status) status.textContent = `Showing ${shown} ${shown === 1 ? "project" : "projects"}`;
-    if (!CC.reduced) {
+    if (!CC.reduced && !quiet) {
       gsap.fromTo(
         cards.filter((c) => !c.hidden),
         { y: 24, opacity: 0 },
@@ -33,6 +35,19 @@
       if (window.CC && window.CC.sfx) window.CC.sfx("filter", { index: i });
     }),
   );
+
+  // Back from a project: the filter is still the one they chose. "All work" after a few projects also shows
+  // where in the list the last one is.
+  let land = null;
+  try {
+    land = JSON.parse(sessionStorage.getItem("cc-land"));
+    sessionStorage.removeItem("cc-land");
+  } catch {}
+  const before = CC.back?.filter || land?.filter;
+  const card = land && cards.find((c) => c.querySelector("a").pathname.replace(/\.html$/, "") === land.project);
+  if (before && chips.some((c) => c.dataset.filter === before) && (!card || card.dataset.kind === before)) apply(before, true);
+  if (card) CC.landing = () => card;
+  CC.keep?.push(() => (chosen === "all" ? {} : { filter: chosen }));
 
   if (CC.reduced) return;
 
@@ -58,8 +73,8 @@
       scrollTrigger: { trigger: yours, start: "top 88%", once: true },
     });
 
-  // Cards open from a soft inset as they enter, row by row.
-  cards.forEach((card, i) => {
+  // Cards open from a soft inset as they enter, row by row. The first rows get ready right away, the rest a moment later.
+  const enter = (card, i) => {
     gsap.fromTo(
       card.querySelector(".project-mask"),
       { clipPath: "inset(12% 10% 12% 10% round 32px)", scale: 1.1 },
@@ -80,5 +95,10 @@
       delay: (i % 3) * 0.08 + 0.15,
       scrollTrigger: { trigger: card, start: "top 88%", once: true },
     });
+  };
+  cards.forEach((card, i) => {
+    if (i < 4) enter(card, i);
+    // Somebody was faster and already looks at it: then it simply stays.
+    else CC.later(() => card.getBoundingClientRect().top > innerHeight * 0.88 && enter(card, i));
   });
 })();

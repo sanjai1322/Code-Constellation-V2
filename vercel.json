@@ -73,6 +73,33 @@
       ]
     },
     {
+      "source": "/",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=120"
+        }
+      ]
+    },
+    {
+      "source": "/:page(work|about|privacy|3d-websites|services|contact)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=120"
+        }
+      ]
+    },
+    {
+      "source": "/work/:project",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=120"
+        }
+      ]
+    },
+    {
       "source": "/(assets|css|js|hero)/(.*)",
       "has": [
         {

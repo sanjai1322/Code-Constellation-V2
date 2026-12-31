@@ -1573,6 +1573,21 @@ const arrowChip = '<span class="arrow-chip"></span>';
    "Code Constellation website" and emails the studio inbox. The code is in tools/google/form. */
 const FORM = "https://script.google.com/macros/s/AKfycbyb92gGhBT9MN-61Ndu4ukpCm7MpEpqNlbcN__mqReDHGDMx7oekV6AM8kRHGFg7iPyqA/exec";
 
+/* Where a visitor can go next: the styles and scripts of the other kinds of pages. They sleep in a template;
+   site.js wakes them up when this page has loaded and nobody waits for anything. */
+const KINDS = {
+  home: ["css/home.css", "css/home-work.css", "js/home.js", "js/home-sky.js", "js/home-reel.js"],
+  work: ["css/work.css", "js/work.js"],
+  case: ["css/case.css", "js/case.js"],
+  about: ["css/about.css", "js/about.js"],
+};
+const comesNext = (own, base) =>
+  `    <template id="comes-next">${Object.keys(KINDS)
+    .filter((kind) => kind !== own)
+    .flatMap((kind) => KINDS[kind])
+    .map((file) => `<link rel="prefetch" as="${file.endsWith(".css") ? "style" : "script"}" href="${base}${file}?v=${V}" />`)
+    .join("")}</template>\n`;
+
 function head({ title, description, css, base, script = true }) {
   return `<!doctype html>
 <html lang="en" data-page="${css}">
@@ -1593,7 +1608,7 @@ function head({ title, description, css, base, script = true }) {
     <script src="${base}assets/lenis.min.js" defer></script>
     <script src="${base}js/site.js?v=${V}" defer></script>
 ${script ? `    <script src="${base}js/${css}.js?v=${V}" defer></script>\n` : ""}    <script src="${base}js/sound.js?v=${V}" defer></script>
-  </head>
+${comesNext(css, base)}  </head>
   <body id="top">
     <div class="curtain" aria-hidden="true">
       <div class="curtain-inner">
@@ -1977,14 +1992,15 @@ const CARD_STYLE = {
   "pull-the-thread": ["#C9CAEE", "42% 50%"],
 };
 
-function card(p, base, indent = "          ") {
+/* The pictures of the first cards are on their way at once, all others when they come near. Small phones get the small copy. */
+function card(p, base, indent = "          ", first = 9) {
   const [accent, focus] = CARD_STYLE[p.slug];
   const kind = KIND[p.label] || "own";
   const img = `${base}assets/${p.image}.webp`;
   return `${indent}<li class="project-card" data-kind="${kind}" style="--accent: ${accent}; --focus: ${focus}">
 ${indent}  <a href="${base}work/${p.slug}.html" data-cursor="View case">
 ${indent}    <div class="project-media">
-${indent}      <div class="project-mask"><img src="${img}" alt="${esc(p.alt)}" width="1536" height="1024" loading="lazy" decoding="async" /></div>
+${indent}      <div class="project-mask"><img src="${img}" srcset="${base}assets/${p.image}-sm.webp 768w, ${img} 1536w" sizes="(max-width: 760px) 92vw, 1536px" alt="${esc(p.alt)}" width="1536" height="1024" loading="${first < 3 ? "eager" : "lazy"}"${first ? "" : ' fetchpriority="high"'} decoding="async" /></div>
 ${indent}      <span class="blob blob-fill" aria-hidden="true"></span>
 ${indent}      <span class="blob blob-detail" aria-hidden="true"><img src="${img}" alt="" width="1536" height="1024" loading="lazy" decoding="async" /></span>
 ${p.label ? `${indent}      ${chip(p, "project-tag ")}\n` : ""}${indent}    </div>
@@ -2048,7 +2064,7 @@ ${filters.map(([key, label, c], i) => `          <button class="filter-chip" typ
         </div>
         <p class="sr-only" aria-live="polite" data-filter-status></p>
         <ul class="work-grid work-index">
-${PROJECTS.map((p) => card(p, base)).join("\n")}
+${PROJECTS.map((p, i) => card(p, base, undefined, i)).join("\n")}
 ${yoursCard(base)}
         </ul>
       </section>
@@ -2612,6 +2628,7 @@ function fillHome(name, part) {
 }
 fillHome("home-work", "\n" + homeSky() + "\n\n" + homeReel() + "\n      ");
 fillHome("contact", "\n" + contactDialog("") + "    ");
+fillHome("comes-next", "\n" + comesNext("home", "") + "    ");
 fillHome("link-3d-tag", SHOW_3D_PAGE ? '<li><a href="3d-websites.html">3D websites ↗</a></li>' : "");
 fillHome("link-3d-footer", SHOW_3D_PAGE ? '<a class="footer-link" href="3d-websites.html">3D websites</a>' : "");
 console.log("updated index.html: the constellation, the big screen and the contact form");

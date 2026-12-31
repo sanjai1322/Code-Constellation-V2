@@ -610,7 +610,8 @@ html.motion .sky,
     gap: 6px;
   }
   .reel-tabs button {
-    padding: 14px 0;
+    margin: -9px 0; /* a thumb needs more room than the eye sees */
+    padding: 23px 0;
     font-size: 0;
   }
   .reel-tabs button::before {

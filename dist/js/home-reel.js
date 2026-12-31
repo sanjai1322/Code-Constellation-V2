@@ -27,8 +27,9 @@
   const probe = document.createElement("video");
   const av1 = !!probe.canPlayType('video/webm; codecs="av01.0.08M.08"');
 
-  let pos = 0;
-  let now = 0;
+  let now = CC.back?.film ?? 0; // the one they chose when they left
+  let pos = now;
+  CC.keep?.push(() => ({ film: now }));
   let seen = false;
   let held = false;
   let tween = null;
@@ -85,7 +86,7 @@
       s.style.zIndex = String(10 - Math.round(Math.abs(d)));
     });
   }
-  function label() {
+  function label(atOnce) {
     const s = slides[now];
     tabs.forEach((b, i) => {
       if (i === now) b.setAttribute("aria-current", "true");
@@ -100,7 +101,7 @@
       live.href = s.dataset.live;
       live.setAttribute("aria-label", "Open the website: " + s.dataset.name + ", in a new tab");
     };
-    if (still) return put();
+    if (still || atOnce) return put();
     gsap.killTweensOf(line);
     gsap.to(line, {
       opacity: 0,
@@ -155,6 +156,7 @@
   let from = null;
   view.addEventListener("pointerdown", (e) => {
     if (e.button) return;
+    CC.warm?.(more.href, e.pointerType === "mouse");
     from = { x: e.clientX, y: e.clientY, pos, t: performance.now(), moved: false };
   });
   addEventListener("pointermove", (e) => {
@@ -226,5 +228,5 @@
   addEventListener("resize", place);
   addEventListener("load", place);
   place();
-  label();
+  label(true);
 })();

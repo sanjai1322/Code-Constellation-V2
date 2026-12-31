@@ -55,8 +55,11 @@
     );
   }
 
+  // Everything further down gets ready a moment later. Whoever is faster and already looks at it: then it simply stays.
+  const enter = (targets, how) => gsap.utils.toArray(targets).forEach((el) => CC.later(() => el.getBoundingClientRect().top > innerHeight * 0.9 && how(el)));
+
   // Image slots open from a soft inset, row by row.
-  gsap.utils.toArray(".slot-grid .slot").forEach((el) =>
+  enter(".slot-grid .slot", (el) =>
     gsap.fromTo(
       el,
       { clipPath: "inset(8% 6% round 40px)", opacity: 0.4 },
@@ -71,7 +74,7 @@
     ),
   );
 
-  gsap.utils.toArray(".case-body .case-col, .case-results li, .case-notes, .case-next, .unofficial-banner").forEach((el) =>
+  enter(".case-body .case-col, .case-results li, .case-notes, .case-next, .unofficial-banner", (el) =>
     gsap.from(el, {
       y: 50,
       opacity: 0,
@@ -81,12 +84,12 @@
     }),
   );
   // Story pages: each image opens from a soft inset while it settles in scale.
-  gsap.utils.toArray(".story-media").forEach((el) => {
+  enter(".story-media", (el) => {
     const st = { trigger: el, start: "top 92%", once: true };
     gsap.fromTo(el, { clipPath: "inset(6% 5% round 40px)" }, { clipPath: "inset(0% 0% round 28px)", duration: 1.2, ease: "expo.out", clearProps: "clipPath", scrollTrigger: st });
     gsap.fromTo(el.querySelector("img"), { scale: 1.12 }, { scale: 1, duration: 1.5, ease: "expo.out", scrollTrigger: st });
   });
-  gsap.utils.toArray(".story-facts, .story-text > *, .story-note").forEach((el) =>
+  enter(".story-facts, .story-text > *, .story-note", (el) =>
     gsap.from(el, { y: 40, opacity: 0, duration: 1, ease: "power3.out", scrollTrigger: { trigger: el, start: "top 90%", once: true } }),
   );
 })();

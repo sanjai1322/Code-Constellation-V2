@@ -16,15 +16,8 @@
   const Motion = (window.CC && window.CC.motion) || { paused: false, on: () => {} };
   const sfx = (name, data) => window.CC && window.CC.sfx && window.CC.sfx(name, data);
 
-  /* ================= Work that can wait runs in small pieces, in page order ================= */
-  const jobs = [];
-  const nextJob = () => {
-    jobs.shift()();
-    if (jobs.length) setTimeout(nextJob);
-  };
-  const later = (job) => {
-    if (jobs.push(job) === 1) setTimeout(nextJob);
-  };
+  const later = CC.later || ((job) => job()); // work that can wait runs in small pieces, in page order (site.js)
+  const back = CC.back || {}; // what they saw here before
 
   /* ================= Pictures further down wait until they are near ================= */
   // The first seconds belong to the hero: nothing else may fight it for the line.
@@ -921,6 +914,8 @@
       }
     }
 
+    while (back.deck && order[0] !== back.deck && order.includes(back.deck)) order.push(order.shift());
+    CC.keep?.push(() => ({ deck: order[0] }));
     layout(false);
     $$("[data-deck]").forEach((b) => b.addEventListener("click", () => go(Number(b.dataset.deck))));
     deck.addEventListener("keydown", (e) => {
@@ -977,6 +972,8 @@
   /* ================= FAQ: animated open / close, one at a time ================= */
   later(() => {
     const items = $$(".faq-list details");
+    if (back.answers) items.forEach((d, i) => (d.open = back.answers.includes(i)));
+    CC.keep?.push(() => ({ answers: items.flatMap((d, i) => (d.open ? [i] : [])) }));
     const animate = (el, from, to, done) => {
       if (reduced || !el.animate) return done();
       el.style.overflow = "hidden";

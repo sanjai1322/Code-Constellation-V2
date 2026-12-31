@@ -316,7 +316,7 @@ a:focus-visible .arrow-chip svg + svg {
   color: var(--muted);
 }
 
-/* ---------- Curtain: first-visit loader and page transitions ---------- */
+/* ---------- Curtain: from page to page. It waits below the screen; site.js moves it ---------- */
 .curtain {
   position: fixed;
   inset: 0;
@@ -342,6 +342,21 @@ a:focus-visible .arrow-chip svg + svg {
 html.is-covered .curtain {
   transform: none;
   visibility: visible;
+}
+/* on a slow phone or a slow line the mark keeps turning while the page gets ready */
+html.is-covered .curtain img {
+  animation: curtain-wait 2.6s cubic-bezier(0.45, 0, 0.55, 1) 0.25s infinite;
+}
+@keyframes curtain-wait {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* a link inside an open window leads to another page: the window goes, the curtain comes */
+html.is-leaving dialog,
+html.is-leaving dialog::backdrop {
+  opacity: 0;
+  transition: opacity 0.2s;
 }
 
 /* ---------- Cursor (fine pointers only) ---------- */
@@ -597,6 +612,17 @@ dialog.is-sent > .contact-done {
 .footer-link:focus-visible::after {
   transform: scaleX(1);
   transform-origin: left;
+}
+/* fingers: small links also answer around their letters */
+@media (pointer: coarse) {
+  .footer-link::before {
+    content: "";
+    position: absolute;
+    inset: -5px -12px;
+  }
+  .footer-bottom .footer-link::before {
+    inset: -13px -10px;
+  }
 }
 .email-row {
   display: flex;
@@ -958,6 +984,17 @@ dialog.is-sent > .contact-done {
 @keyframes sound-pulse {
   50% {
     opacity: 0.35;
+  }
+}
+@media (max-width: 900px) {
+  /* out of the way while somebody reads on, back as soon as they scroll up */
+  .dock {
+    transition: transform 0.45s var(--ease-out), opacity 0.3s;
+  }
+  .dock.is-hidden {
+    transform: translateY(72px);
+    opacity: 0;
+    pointer-events: none;
   }
 }
 @media (max-width: 700px) {

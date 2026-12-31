@@ -32,6 +32,7 @@
     room.replaceChildren(world);
     CC.sfx?.("open");
     stage.showModal();
+    CC.roomStep?.(stage);
     CC.lenis?.stop();
     films.forEach((film) => ((film.held = true), film.sync()));
     world.addEventListener("load", () => world.focus(), { once: true });

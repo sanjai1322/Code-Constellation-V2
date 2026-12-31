@@ -305,6 +305,16 @@
 .case-prev:hover {
   color: var(--ink);
 }
+@media (pointer: coarse) {
+  .case-prev {
+    position: relative;
+  }
+  .case-prev::before {
+    content: "";
+    position: absolute;
+    inset: -12px -14px;
+  }
+}
 .case-next {
   position: relative;
   display: grid;

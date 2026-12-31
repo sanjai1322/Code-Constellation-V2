@@ -14,7 +14,42 @@
     revealed: false,
     headerOffset: () => (innerWidth <= 900 ? 72 : 88),
     sfx: () => {}, // replaced by sound.js
+    back: window.CCback || null, // what they saw here before, when they come back (boot.js)
+    keep: [], // the page scripts add what else to remember: the filter, the chosen film
   });
+  const covered = root.classList.contains("is-covered");
+  let measured = 0; // how tall the page was when everything was built
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+  const atMost = (ms, promise) => Promise.race([promise, wait(ms)]);
+
+  /* ---------- Work that can wait ----------
+     In small pieces, top to bottom, and never in the way of the first screen: it starts a moment after that stands,
+     or with the first scroll. Behind the opening there is time, so there it starts at once. */
+  const jobs = [];
+  let mayWork = !covered;
+  let working = false;
+  const work = () => {
+    const end = performance.now() + 6;
+    while (jobs.length && performance.now() < end) jobs.shift()();
+    if (jobs.length) return setTimeout(work);
+    working = false;
+    if (measured && Math.abs(root.scrollHeight - measured) > 1) ScrollTrigger.refresh(), (measured = root.scrollHeight);
+  };
+  const startWork = () => {
+    mayWork = true;
+    if (working || !jobs.length) return;
+    working = true;
+    setTimeout(work);
+  };
+  const workNow = () => {
+    mayWork = true;
+    while (jobs.length) jobs.shift()();
+  };
+  CC.later = (job) => {
+    jobs.push(job);
+    if (mayWork) startWork();
+  };
+  ["wheel", "touchstart", "keydown", "scroll"].forEach((type) => addEventListener(type, () => CC.revealed && startWork(), { passive: true }));
 
   /* ---------- Motion: one pause for all looping motion, remembered for the session ---------- */
   CC.motion = (() => {
@@ -61,7 +96,11 @@
     '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   document.querySelectorAll(".arrow-chip:empty").forEach((chip) => (chip.innerHTML = ARROW + ARROW));
 
-  if (hasGsap) gsap.registerPlugin(ScrollTrigger);
+  if (hasGsap) {
+    gsap.registerPlugin(ScrollTrigger);
+    // Behind the curtain the page is measured once, when everything is built (see "open"), not three times while it loads.
+    if (covered) ScrollTrigger.config({ autoRefreshEvents: "visibilitychange,resize" });
+  }
 
   /* ---------- Smooth scroll (single controller) ---------- */
   if (!CC.reduced && window.Lenis) {
@@ -81,22 +120,24 @@
     }
   };
 
-  /* ---------- Header: hide on scroll down, show on scroll up ---------- */
+  /* ---------- Header: hide on scroll down, show on scroll up. On phones the two round buttons do the same ---------- */
   const header = document.querySelector(".site-header");
+  const dock = document.querySelector(".dock");
   let lastY = scrollY;
   const onScroll = () => {
     const y = scrollY;
-    if (header) {
-      header.classList.toggle("is-scrolled", y > 40);
-      const goingDown = y > lastY + 2;
-      const goingUp = y < lastY - 2;
-      if (goingDown && y > 240 && !header.contains(document.activeElement)) header.classList.add("is-hidden");
-      else if (goingUp || y < 240) header.classList.remove("is-hidden");
-    }
+    const goingDown = y > lastY + 2;
+    const goingUp = y < lastY - 2;
+    header?.classList.toggle("is-scrolled", y > 40);
+    [header, dock].forEach((bar) => {
+      if (!bar) return;
+      if (goingDown && y > 240 && !bar.contains(document.activeElement)) bar.classList.add("is-hidden");
+      else if (goingUp || y < 240) bar.classList.remove("is-hidden");
+    });
     lastY = y;
   };
   addEventListener("scroll", onScroll, { passive: true });
-  header?.addEventListener("focusin", () => header.classList.remove("is-hidden"));
+  [header, dock].forEach((bar) => bar?.addEventListener("focusin", () => bar.classList.remove("is-hidden")));
   onScroll();
 
   /* ---------- Brush hover on navigation pills ---------- */
@@ -125,8 +166,16 @@
     ).observe(workSection);
   }
 
-  /* ---------- Curtain: page transitions (the opening of the homepage lives in index.html) ---------- */
+  /* ---------- Curtain: from page to page (the opening of the homepage lives in index.html) ----------
+     A click closes it at once, while the next page is already on its way. That page gets everything heavy
+     done behind it and only then opens it. The browser moves the curtain by itself (element.animate), so it
+     stays smooth while the page is busy. */
   const curtain = document.querySelector(".curtain");
+  const mark = curtain?.querySelector("img");
+  const canSlide = !!curtain?.animate && !CC.reduced;
+  const CLOSE = 420;
+  const LIFT = 620;
+  const slide = (el, from, to, duration, easing) => el.animate({ transform: [from, to] }, { duration, easing, fill: "forwards" });
   const revealListeners = [];
   CC.onReveal = (fn) => (CC.revealed ? fn() : revealListeners.push(fn));
   const markRevealed = () => {
@@ -134,25 +183,53 @@
     CC.revealed = true;
     revealListeners.splice(0).forEach((fn) => fn());
   };
-
-  function uncover() {
-    if (!curtain || !root.classList.contains("is-covered") || CC.reduced) {
-      root.classList.remove("is-covered");
-      requestAnimationFrame(markRevealed);
-      return;
+  const timers = []; // what we wait for on this page ends when they leave it
+  const putAway = () => {
+    root.classList.remove("is-covered", "is-leaving");
+    if (!curtain) return;
+    curtain.style.visibility = "";
+    [curtain, mark].forEach((el) => el?.getAnimations?.().forEach((a) => a.cancel()));
+  };
+  function lift() {
+    CC.lenis?.start();
+    try {
+      sessionStorage.removeItem("cc-nav");
+    } catch {}
+    if (!canSlide || !root.classList.contains("is-covered")) {
+      putAway();
+      return requestAnimationFrame(markRevealed);
     }
-    const tl = gsap.timeline({
-      defaults: { ease: "power3.out" },
-      onComplete: () => {
-        root.classList.remove("is-covered");
-        gsap.set(curtain, { clearProps: "all" });
-        gsap.set(curtain.querySelectorAll("*"), { clearProps: "all" });
-      },
-    });
-    gsap.set(curtain, { yPercent: 0, visibility: "visible" });
-    tl.from(curtain.querySelector("img"), { rotation: -30, duration: 0.5 })
-      .to(curtain, { yPercent: -100, duration: 0.85, ease: "power4.inOut" }, 0.25)
-      .add(markRevealed, 0.55);
+    // The mark has been turning while we waited: it goes on from where it is.
+    const m = new DOMMatrix(getComputedStyle(mark).transform);
+    const angle = (Math.atan2(m.b, m.a) * 180) / Math.PI;
+    slide(mark, `rotate(${angle}deg)`, `rotate(${angle + 40}deg)`, LIFT, "cubic-bezier(.4, 0, .3, 1)");
+    const up = slide(curtain, "none", "translateY(-100%)", LIFT, "cubic-bezier(.7, 0, .16, 1)");
+    setTimeout(markRevealed, 200); // the first lines rise behind its lower edge
+    setTimeout(startWork, 1500);
+    atMost(LIFT + 400, up.finished).then(putAway, putAway);
+  }
+  let leaving = false;
+  function leave(go) {
+    if (leaving) return;
+    leaving = true;
+    rememberOnce(); // while the page is still at rest
+    try {
+      sessionStorage.setItem("cc-nav", "1");
+    } catch {}
+    CC.sfx("leave");
+    CC.lenis?.stop();
+    root.classList.add("is-leaving");
+    curtain.style.visibility = "visible";
+    slide(mark, "rotate(-60deg) scale(.7)", "none", CLOSE, "cubic-bezier(.2, .7, .2, 1)");
+    const down = slide(curtain, "translateY(100%)", "none", CLOSE, "cubic-bezier(.6, 0, .2, 1)");
+    atMost(CLOSE + 200, down.finished).then(go, go);
+    // Still here after a long while (the line is gone, or they pressed stop): give them the page back.
+    timers.push(setTimeout(stay, 12000));
+  }
+  function stay() {
+    leaving = gone = false;
+    putAway();
+    if (!document.querySelector("dialog[open]")) CC.lenis?.start();
     try {
       sessionStorage.removeItem("cc-nav");
     } catch {}
@@ -174,6 +251,12 @@
   };
   const showAddress = (path) => {
     if (location.pathname + location.hash !== path) history.replaceState(history.state, "", path + location.search);
+  };
+  // A jump to a place further down is a step of its own: back leads to where they jumped from.
+  const takeStep = (path) => {
+    remember();
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+    history.pushState({ cc: (step = number()) }, "", path + location.search);
   };
   const goTo = (place) => {
     if (place && place.tagName === "DIALOG") return openDialog(place);
@@ -197,42 +280,193 @@
     const place = placeOf(url);
     if (place !== null) {
       event.preventDefault();
-      if (isHome && here === "/") showAddress(room(tidy(url.pathname)) && !url.hash ? tidy(url.pathname) : "/");
+      if (isHome && here === "/") {
+        const address = room(tidy(url.pathname)) && !url.hash ? tidy(url.pathname) : "/";
+        const far = place && place.tagName !== "DIALOG" && Math.abs(place.getBoundingClientRect().top - CC.headerOffset()) > 8;
+        if (far) takeStep(address);
+        else showAddress(address);
+      }
       return goTo(place);
     }
 
-    // Another page of ours: close the curtain first.
-    if (url.origin !== location.origin || CC.reduced || !curtain) return;
+    // Another page of ours: the curtain closes while that page is on its way.
+    if (url.origin !== location.origin || !canSlide) return;
     event.preventDefault();
-    try {
-      sessionStorage.setItem("cc-nav", "1");
-    } catch {}
-    CC.sfx("leave");
-    gsap.fromTo(
-      curtain,
-      { yPercent: 100, visibility: "visible" },
-      { yPercent: 0, duration: 0.7, ease: "power4.inOut", onComplete: () => location.assign(url.href) },
-    );
-    CC.lenis?.stop();
+    CC.warm(url);
+    leave(() => location.assign(url.href));
   });
 
-  // Restored from the back/forward cache: never leave the curtain covering the page.
-  addEventListener("pageshow", (event) => {
-    if (!event.persisted) return;
-    root.classList.remove("is-covered");
-    if (curtain && hasGsap) gsap.set(curtain, { clearProps: "all" });
-    CC.lenis?.start();
+  /* ---------- The next page is fetched as soon as somebody reaches for its link ----------
+     First the page itself, then what it needs that we do not have yet: its styles, its scripts, its first picture.
+     Browsers may keep a page for two minutes (vercel.json), so the click finds everything at home. */
+  const asked = new Map(); // address -> { when, page, all }
+  CC.warm = async (href, all = true) => {
+    const url = new URL(href, location.href);
+    if (!/^http/.test(url.protocol) || url.origin !== location.origin || url.pathname.startsWith("/play/") || placeOf(url) !== null) return;
+    if (navigator.connection?.saveData) return;
+    const path = url.pathname + url.search;
+    let one = asked.get(path);
+    if (!one || performance.now() - one.when > 100000) {
+      one = { when: performance.now(), all: false, page: fetch(path).then((answer) => (answer.ok ? answer.text() : "")).catch(() => "") };
+      asked.set(path, one);
+    }
+    if (!all || one.all) return;
+    one.all = true;
+    const page = document.createElement("template");
+    page.innerHTML = await one.page;
+    const find = (what) => [...page.content.querySelectorAll(what)];
+    const full = (file) => new URL(file, url).href;
+    const have = new Set([...document.querySelectorAll("link[rel=stylesheet], script[src]")].map((el) => el.href || el.src));
+    find("link[rel=stylesheet], script[src]")
+      .map((el) => full(el.getAttribute("href") || el.getAttribute("src")))
+      .forEach((file) => have.has(file) || fetch(file).catch(() => {}));
+    find("link[rel=preload][as=image]").forEach((el) => {
+      if (!el.media || matchMedia(el.media).matches) new Image().src = full(el.getAttribute("href"));
+    });
+    find(innerWidth > 760 ? "img[fetchpriority=high], img[loading=eager]" : "img[fetchpriority=high]").forEach((el) => {
+      const img = new Image();
+      if (el.hasAttribute("srcset")) {
+        img.sizes = el.sizes;
+        img.srcset = el.getAttribute("srcset").replace(/(^|,\s*)(\S+)/g, (m, gap, file) => gap + full(file));
+      }
+      img.src = full(el.getAttribute("src"));
+    });
+  };
+  // Once this page has loaded: the styles and scripts of the other kinds of pages (tools/build-pages.mjs).
+  addEventListener(
+    "load",
+    () =>
+      setTimeout(() => {
+        const next = document.querySelector("#comes-next");
+        if (next && !navigator.connection?.saveData) document.head.append(next.content);
+      }, 2000),
+    { once: true },
+  );
+  const linkOf = (event) => {
+    const a = event.target.closest?.("a[href]");
+    return a && (!a.target || a.target === "_self") && !a.hasAttribute("data-contact") ? a.href : "";
+  };
+  let reach = 0;
+  document.addEventListener(
+    "pointerover",
+    (event) => {
+      if (event.pointerType !== "mouse") return;
+      clearTimeout(reach);
+      const href = linkOf(event);
+      if (href) reach = setTimeout(CC.warm, 60, href); // resting on it, not just passing over
+    },
+    { passive: true },
+  );
+  // A finger on a link may also be the start of a scroll: only the small page then, the rest with the tap.
+  document.addEventListener("pointerdown", (event) => linkOf(event) && CC.warm(linkOf(event), event.pointerType === "mouse"), { passive: true });
+  document.addEventListener("focusin", (event) => linkOf(event) && event.target.matches(":focus-visible") && CC.warm(linkOf(event)), { passive: true });
+
+  /* ---------- Places: going back ends exactly where they were ----------
+     Every step in the browser's history carries a number. When they leave, the place they were at is kept under
+     it until the tab closes. boot.js looks it up when they come back, "open" puts them there behind the curtain. */
+  const places = () => {
     try {
-      sessionStorage.removeItem("cc-nav");
+      return JSON.parse(sessionStorage.getItem("cc-places")) || {};
+    } catch {
+      return {};
+    }
+  };
+  const number = () => `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const parts = () => [...document.querySelectorAll("main > *")];
+  let step = history.state?.cc;
+  if (!step) history.replaceState({ ...history.state, cc: (step = number()) }, "");
+  let settled = !CC.back; // until they stand where they were, there is nothing new to remember
+  const remember = () => {
+    if (!settled) return;
+    const y = Math.round(scrollY);
+    const eye = innerHeight * 0.4;
+    const boxes = parts().map((el) => el.getBoundingClientRect());
+    const part = boxes.findIndex((b) => b.top <= eye && b.bottom > eye);
+    const share = part < 0 ? 0 : +((eye - boxes[part].top) / boxes[part].height).toFixed(4);
+    const all = places();
+    delete all[step];
+    all[step] = Object.assign({ path: tidy(location.pathname), y, w: innerWidth, h: root.scrollHeight, part, share }, ...CC.keep.map((fn) => fn()));
+    Object.keys(all).slice(0, -40).forEach((old) => delete all[old]);
+    try {
+      sessionStorage.setItem("cc-places", JSON.stringify(all));
     } catch {}
-    if (hasGsap) ScrollTrigger.refresh();
+  };
+  let gone = false; // remembered on the way out already
+  const rememberOnce = () => {
+    if (!gone) remember();
+    gone = true;
+  };
+  addEventListener("pagehide", rememberOnce);
+  document.addEventListener("visibilitychange", () => (document.hidden ? rememberOnce() : (gone = false)));
+  // The same window as before: the very same spot. Another size (a turned phone): the same part of the same section.
+  const spotOf = (place) => {
+    const box = parts()[place.part]?.getBoundingClientRect();
+    const same = Math.abs(innerWidth - place.w) < 2 && Math.abs(root.scrollHeight - place.h) < 4;
+    if (same || !box) return Math.min(place.y, root.scrollHeight - innerHeight);
+    return Math.max(0, box.top + scrollY + place.share * box.height - innerHeight * 0.4);
+  };
+  const jumpTo = (y) => {
+    CC.lenis?.resize();
+    if (CC.lenis) CC.lenis.scrollTo(y, { immediate: true, force: true });
+    else scrollTo({ top: y, behavior: "instant" });
+    lastY = scrollY; // the header stays: this is no scrolling
+  };
+
+  // Gone to another page and kept in the browser's memory: when they come back, it is there without a curtain.
+  addEventListener("pagehide", (event) => {
+    timers.splice(0).forEach(clearTimeout);
+    if (event.persisted) putAway();
   });
+  addEventListener("pageshow", (event) => event.persisted && stay());
+
+  // Steps inside this page: a jump to a place, or the contact window on top of it.
+  addEventListener("popstate", ({ state }) => {
+    const open = document.querySelector("dialog[open]");
+    if (open && state?.room !== open.id) open.close();
+    else if (!open && state?.room === "contact") openDialog(document.getElementById("contact"));
+    if (!state?.cc || state.cc === step) return;
+    remember();
+    step = state.cc;
+    const place = places()[step];
+    if (place) CC.scrollTo(spotOf(place), { offset: 0 });
+  });
+  // Back closes the window and stays on the page. Any other way to close it takes this step away again.
+  CC.roomStep = (dialog) => history.pushState({ ...history.state, room: dialog.id }, "");
+  document.querySelectorAll("dialog").forEach((dialog) => dialog.addEventListener("close", () => history.state?.room === dialog.id && history.back()));
+
+  /* ---------- "All work" on a project: back to where they came from ---------- */
+  const backLink = document.querySelector(".back-link");
+  if (backLink) {
+    let from = "";
+    try {
+      const before = new URL(document.referrer);
+      if (before.origin === location.origin && history.length > 1) from = tidy(before.pathname);
+    } catch {}
+    const project = from.startsWith("/work/");
+    // From the homepage or About it leads back there, so it says so.
+    if (from && !project && from !== "/work") backLink.lastChild.textContent = " Back";
+    backLink.addEventListener("click", (event) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (from && !project) {
+        event.preventDefault();
+        history.back();
+        timers.push(setTimeout(() => location.assign(backLink.href), 900)); // in case there is no step to go back to
+        return;
+      }
+      // Through a few projects by now: the list opens at this one, with the filter they had.
+      const list = Object.values(places()).filter((p) => p.path === "/work").pop();
+      if (!list) return;
+      try {
+        sessionStorage.setItem("cc-land", JSON.stringify({ project: tidy(location.pathname), filter: list.filter }));
+      } catch {}
+    });
+  }
 
   /* ---------- Deep links: hold the anchor until layout has settled ---------- */
   // Pins, fonts and ScrollTrigger's own load refresh can all move the page after the
   // first jump. For a short window we re-apply the anchor after each of them, and
   // stop the moment the visitor scrolls, taps or presses a key.
-  const arrived = placeOf(new URL(location.href));
+  const arrived = CC.back ? null : placeOf(new URL(location.href));
   let holding = !!arrived && arrived.tagName !== "DIALOG";
   const release = () => (holding = false);
   ["wheel", "touchstart", "keydown", "pointerdown"].forEach((ev) => addEventListener(ev, release, { once: true, passive: true }));
@@ -254,7 +488,7 @@
     "load",
     () =>
       fontsReady.then(() => {
-        if (hasGsap && !lettersIn) setTimeout(() => ScrollTrigger.refresh());
+        if (hasGsap && (covered ? measured && Math.abs(root.scrollHeight - measured) > 1 : !lettersIn)) setTimeout(() => ScrollTrigger.refresh());
         requestAnimationFrame(reanchor);
         [400, 1000, 2000, 3200].forEach((t) => setTimeout(reanchor, t));
         setTimeout(release, 3600);
@@ -266,6 +500,7 @@
     if (!location.hash) return;
     const place = placeOf(new URL(location.href));
     showAddress(isHome && here === "/" ? "/" : location.pathname);
+    if (!history.state?.cc) history.replaceState({ cc: (step = number()) }, "");
     if (place !== null) goTo(place);
   });
 
@@ -286,7 +521,13 @@
       if (mascot) tl.fromTo(mascot, { scale: 0.3, rotation: -18, yPercent: 30, opacity: 0 }, { scale: 1, rotation: 0, yPercent: 0, opacity: 1, duration: 0.8, ease: "back.out(2.2)", clearProps: "transform,opacity" }, 0.22);
     }
   };
-  document.querySelectorAll("[data-contact]").forEach((btn) => btn.addEventListener("click", () => contact && openDialog(contact)));
+  document.querySelectorAll("[data-contact]").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      if (!contact || contact.open) return;
+      openDialog(contact);
+      CC.roomStep(contact);
+    }),
+  );
   document.querySelectorAll("dialog").forEach((dialog) => {
     dialog.querySelector(".close")?.addEventListener("click", () => dialog.close());
     dialog.addEventListener("close", () => {
@@ -366,8 +607,9 @@
     dialog.addEventListener("close", () => dialog.classList.remove("is-sent"));
   }
 
-  // codeconstellation.in/contact opens the form.
+  // codeconstellation.in/contact opens the form. So does coming back to a page that had it open.
   if (arrived && arrived.tagName === "DIALOG") CC.onReveal(() => setTimeout(() => openDialog(arrived), 500));
+  else if (contact && history.state?.room === "contact") CC.onReveal(() => openDialog(contact));
 
   /* ---------- Copy email ---------- */
   document.querySelectorAll("[data-copy]").forEach((btn) => {
@@ -409,7 +651,7 @@
     /* Call-to-action buttons: magnetic pull, a colour fill that blooms from
        where the pointer enters and drains back out where it leaves, a label
        that leans a little further than the button, and a soft press. */
-    document.querySelectorAll(".cta, .hero-primary, .hero-contact").forEach((btn) => {
+    document.querySelectorAll(".cta, .hero-primary, .hero-contact").forEach((btn) => CC.later(() => {
       if (btn.closest(".footer-cta")) return;
       btn.classList.add("has-fill");
       const fill = document.createElement("span");
@@ -448,10 +690,10 @@
         settle = gsap.to(btn, { x: 0, y: 0, scale: 1, duration: 0.8, ease: "elastic.out(1, 0.4)", clearProps: "transform" });
         if (label) gsap.to(label, { x: 0, duration: 0.8, ease: "elastic.out(1, 0.4)" });
       });
-    });
+    }));
 
     /* Small links: letters hop and tilt one after another on hover. */
-    document.querySelectorAll(".footer-link, .home-header nav > a, .direct-email, .footer-bottom .brand span").forEach((el) => {
+    document.querySelectorAll(".footer-link, .home-header nav > a, .direct-email, .footer-bottom .brand span").forEach((el) => CC.later(() => {
       if (el.children.length) return;
       const text = el.textContent;
       if (!text.trim() || text.length > 60) return;
@@ -478,7 +720,7 @@
           })
           .to(chars, { y: 0, rotation: 0, scale: 1, duration: 0.6, ease: "elastic.out(1, 0.45)", stagger: 0.018 }, 0.16);
       });
-    });
+    }));
   }
 
   /* ---------- Shared scroll reveals and footer entrance ---------- */
@@ -494,7 +736,17 @@
     });
 
     const footer = document.querySelector(".site-footer");
-    if (footer) {
+    // Letter by letter right away: its size is measured with these letters, see below.
+    const big = footer?.querySelector(".footer-wordmark");
+    if (big)
+      big.replaceChildren(
+        ...[...big.textContent].map((ch) => {
+          const s = document.createElement("span");
+          s.textContent = ch === " " ? "\u00a0" : ch;
+          return s;
+        }),
+      );
+    if (footer) CC.later(() => {
       gsap.from(footer.querySelectorAll(".footer-cta .line > span"), {
         yPercent: 105,
         duration: 1.1,
@@ -521,15 +773,7 @@
           },
         });
       }
-      if (mark) {
-        const text = mark.textContent;
-        mark.replaceChildren(
-          ...[...text].map((ch) => {
-            const s = document.createElement("span");
-            s.textContent = ch === " " ? " " : ch;
-            return s;
-          }),
-        );
+      if (mark)
         gsap.fromTo(
           mark.children,
           { yPercent: 20, opacity: 0.6 },
@@ -542,8 +786,7 @@
             scrollTrigger: { trigger: mark, start: "top 98%", once: true },
           },
         );
-      }
-    }
+    });
   }
 
   /* ---------- Footer wordmark always spans the footer exactly ---------- */
@@ -589,5 +832,38 @@
 
   /* ---------- Start ---------- */
   CC.enter = markRevealed; // the opening calls this when the page may rise
-  if (!root.classList.contains("is-opening")) uncover();
+  const inView = (el) => {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
+  };
+  // Everything heavy happens behind the curtain, in this order. It never waits longer than a moment for any of it.
+  async function open() {
+    CC.lenis?.stop();
+    await new Promise((done) => (document.readyState === "complete" ? done() : addEventListener("DOMContentLoaded", done, { once: true })));
+    if (CC.back || arrived || CC.landing) workNow(); // further down the page nothing can wait
+    if (document.fonts) await atMost(400, document.fonts.ready);
+    if (hasGsap) ScrollTrigger.refresh();
+    measured = root.scrollHeight;
+    const card = CC.landing?.();
+    if (CC.back) jumpTo(spotOf(CC.back));
+    else if (card) jumpTo(card.getBoundingClientRect().top + scrollY - innerHeight * 0.16);
+    else if (arrived && arrived.tagName !== "DIALOG") jumpTo(arrived.getBoundingClientRect().top + scrollY - CC.headerOffset());
+    if (CC.back || card) {
+      // They have been here before: pictures, sky and texts are simply there again, without their entrance.
+      settled = true;
+      markRevealed();
+      ScrollTrigger.update();
+      gsap.globalTimeline.getChildren(false, true, true).forEach((a) => a.paused() || a.repeat() || a.totalProgress(1));
+    }
+    const pictures = [...document.images].filter((img) => !img.closest(".curtain, .blob") && inView(img));
+    await Promise.all(pictures.map((img) => atMost(img.loading === "lazy" ? 250 : 600, img.decode().catch(() => {}))));
+    await atMost(120, new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    lift();
+  }
+  if (covered && canSlide) open();
+  else {
+    settled = true;
+    startWork();
+    if (!root.classList.contains("is-opening")) lift();
+  }
 })();
