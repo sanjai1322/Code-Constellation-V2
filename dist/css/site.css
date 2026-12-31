@@ -45,8 +45,12 @@ html.lenis body {
 .lenis.lenis-smooth {
   scroll-behavior: auto !important;
 }
-.lenis.lenis-stopped {
-  overflow: clip;
+/* While scrolling is held (the contact window, a page change). Only where fingers scroll: with a mouse the script
+   holds it alone. Hiding the scrollbar there would make the whole page 15 pixels wider for that moment. */
+@media (pointer: coarse) {
+  .lenis.lenis-stopped {
+    overflow: clip;
+  }
 }
 
 body {
@@ -394,6 +398,7 @@ dialog {
   color: var(--ink);
   box-shadow: 0 40px 120px #03071640;
   overflow: auto;
+  overscroll-behavior: contain;
 }
 dialog::backdrop {
   background: #030716a6;

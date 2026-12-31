@@ -529,17 +529,21 @@
     }),
   );
   document.querySelectorAll("dialog").forEach((dialog) => {
+    // The page behind it is held, the window itself still scrolls: on a small laptop the Send button is further down.
+    dialog.setAttribute("data-lenis-prevent", "");
+    const beside = (e) => {
+      if (e.target !== dialog) return false;
+      const r = dialog.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    dialog.addEventListener("wheel", (e) => beside(e) && e.preventDefault(), { passive: false });
     dialog.querySelector(".close")?.addEventListener("click", () => dialog.close());
     dialog.addEventListener("close", () => {
       if (room(tidy(location.pathname)) === dialog.id) showAddress("/"); // they came through /contact
       CC.lenis?.start();
       CC.sfx("close");
     });
-    dialog.addEventListener("click", (e) => {
-      if (e.target !== dialog) return;
-      const r = dialog.getBoundingClientRect();
-      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close();
-    });
+    dialog.addEventListener("click", (e) => beside(e) && dialog.close());
   });
 
   /* ---------- Where a visit began. Only for our own list of enquiries: no cookie, gone with the tab. ---------- */

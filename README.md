@@ -86,6 +86,7 @@ All of it is in `dist/js/boot.js` (before the first paint) and `dist/js/site.js`
 - **Back** ends exactly where they were. Every step in the browser's history has a number (`history.state.cc`); the place is kept under it in `sessionStorage` (`cc-places`) until the tab closes. A page script that has something of its own to remember adds it with `CC.keep.push(() => ({ film: now }))` and finds it again in `CC.back`.
 - **"All work"** on a project goes back to where they came from, and says "Back" when that was the homepage. After a few projects in a row it opens the list at the last one.
 - **The contact window** and the "Services" jump are steps of their own: back closes the window, or leads to where they jumped from.
+- **While scrolling is held** (window open, page changing) the scrollbar stays on computers, or the whole page jumps sideways. The window itself must still scroll (`data-lenis-prevent`): on a 1366 x 768 laptop the Send button is below the edge.
 - Most browsers keep the last pages in memory and show them at once on back, without a curtain. Test both ways.
 
 ## Structure
